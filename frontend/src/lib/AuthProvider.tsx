@@ -2,6 +2,7 @@ import { useEffect, useMemo, type ReactNode } from 'react'
 import { ClerkProvider, useAuth } from '@clerk/react'
 import { setTokenGetter } from '../api/client'
 import { AuthContext } from './auth-context'
+import { EduPlanProvider } from './EduPlanProvider'
 import { OUTBOX_DB } from './outbox-name'
 
 const KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
@@ -27,7 +28,13 @@ function ClerkBridge({ children }: { children: ReactNode }) {
     () => ({ enabled: true, loaded: isLoaded, signedIn: !!isSignedIn, userKey: userId ?? 'signed-out' }),
     [isLoaded, isSignedIn, userId],
   )
-  return <AuthContext value={value}>{children}</AuthContext>
+  return (
+    <AuthContext value={value}>
+      <EduPlanProvider signedIn={!!isSignedIn} userKey={userId ?? ''} getToken={getToken}>
+        {children}
+      </EduPlanProvider>
+    </AuthContext>
+  )
 }
 
 /**

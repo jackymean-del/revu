@@ -13,6 +13,8 @@ import { Icon } from './Icon'
 import type { IconName } from './icon-paths'
 import { Search, type Place } from './Search'
 import { useWaiting } from '../lib/waiting'
+import { chooseOnBhusku, packFeature, useEduPlan } from '../lib/edu-plan'
+import { PackLock } from './PackLock'
 import { PreviewBanner, Switcher } from './Switcher'
 
 // Pages with no menu around them: staff sign-in, and the family's own page.
@@ -213,6 +215,15 @@ export function Shell() {
   // Work done on one screen can change the next step: check again, in the
   // background, whenever the screen changes.
   const qc = useQueryClient()
+  // The edU pack: whoever runs an institution (or has none yet) first picks
+  // the free trial or the pack on bhusku.com; on Free some pages are locked.
+  const edu = useEduPlan()
+  const { ownRoles, current: org, loading: orgLoading, platformOwner } = useOrg()
+  const askToChoose = edu.loaded && !edu.full && edu.trialAvailable && !orgLoading && !platformOwner && (!org || ownRoles.includes('admin')) && !AUTH_PAGES.includes(path)
+  useEffect(() => {
+    if (askToChoose) chooseOnBhusku()
+  }, [askToChoose])
+  const locked = edu.full ? null : packFeature(path)
   useEffect(() => {
     void qc.invalidateQueries({ queryKey: ['setup'] })
     void qc.invalidateQueries({ queryKey: ['waiting'] })
@@ -220,6 +231,7 @@ export function Shell() {
 
   // Sign-in and sign-up draw their own page, with no menu around them.
   if (AUTH_PAGES.includes(path)) return <Outlet />
+  if (askToChoose) return <p className="p-6 text-sm text-muted">Opening bhusku to start your free trial or the edU pack</p>
 
   const toggle = () =>
     setOpen((o) => {
@@ -355,7 +367,7 @@ export function Shell() {
         <main id="main" tabIndex={-1} className="flex-1 overflow-y-auto outline-none" style={wide ? undefined : FULL_WIDTH}>
           <PreviewBanner />
           <StepBar ms={ms} path={path} />
-          <Outlet />
+          {locked ? <PackLock feature={locked} /> : <Outlet />}
         </main>
       </div>
     </div>
