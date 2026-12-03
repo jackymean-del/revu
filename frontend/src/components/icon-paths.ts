@@ -23,6 +23,11 @@ export const PATHS = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
   lock: 'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM20 20l-3.9-3.9',
+  star: 'M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9z',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  sliders: 'M4 7h10M18 7h2M14 5v4M4 17h4M12 17h8M8 15v4',
+  info: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 11v5M12 8h.01',
+  trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
 } as const
 
 export type IconName = keyof typeof PATHS

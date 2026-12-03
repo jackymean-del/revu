@@ -38,7 +38,7 @@ func exportTracker(c fiber.Ctx) error {
 		return err
 	}
 	c.Set(fiber.HeaderContentType, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	c.Set(fiber.HeaderContentDisposition, `attachment; filename="scholar-tracker.xlsx"`)
+	c.Set(fiber.HeaderContentDisposition, `attachment; filename="star-scholars.xlsx"`)
 	return c.Send(out)
 }
 
@@ -83,7 +83,7 @@ func workbook(t Tracker, words func(string, int) string) ([]byte, error) {
 	// The counts.
 	sheet := "At a glance"
 	_ = f.SetSheetName("Sheet1", sheet)
-	set(sheet, 1, 1, "Scholar tracker: "+heading, title)
+	set(sheet, 1, 1, "Star Scholars: "+heading, title)
 	for i, h := range []string{"", "Scholars (" + mark + "%+)", "Consistent scholars", "Perfect 100 every time", "Both", "Eligible scholars"} {
 		set(sheet, i+1, 3, h, head)
 	}
@@ -105,7 +105,7 @@ func workbook(t Tracker, words func(string, int) string) ([]byte, error) {
 	if _, err := f.NewSheet(sheet); err != nil {
 		return nil, err
 	}
-	set(sheet, 1, 1, "Scholar tracker: "+heading, title)
+	set(sheet, 1, 1, "Star Scholars: "+heading, title)
 	header := []string{words("person.roll_no", 1), words("person.admission_no", 1), words("person.student", 1), words("group.section", 1), "Last year %"}
 	for _, e := range t.Exams {
 		header = append(header, e.Name+" %", e.Name+" grade")

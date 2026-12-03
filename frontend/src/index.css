@@ -1,28 +1,130 @@
 @import "tailwindcss";
 
-/* bhusku family tokens (same values as schedU). Lavender is for things you
-   touch, gold only for the knob, ink for text. See design/README.md. */
+/* bhusku family tokens, the same values as formU, schedU and execU.
+   Lavender for things you touch, gold for what deserves a second look, ink
+   for text. The slate and indigo scales are re-tuned onto the family hue so
+   every utility class picks up the bhusku look. See design/README.md. */
 @theme {
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
   --color-ink: #13111e;
   --color-brand: #685dbc;
-  --color-brand-600: #6358c4;
-  --color-brand-700: #4b41c4;
   --color-mist: #ede9ff;
   --color-canvas: #f5f3ff;
   --color-line: #eceafb;
   --color-gold: #d4920e;
+  --color-gold-600: #b87d0a;
+  --color-gold-100: #fbf1dc;
+  --color-gold-50: #fdf8ec;
   --color-paper: #faf9f5;
   --color-muted: #4b5275;
   --color-subtle: #6b7079;
+
+  /* Brand lavender scale (500 = family lavender, 600 = app primary) */
+  --color-brand-50: #f5f3ff;
+  --color-brand-100: #ede9ff;
+  --color-brand-200: #dcd6fb;
+  --color-brand-300: #c2b9f4;
+  --color-brand-400: #9f93ea;
+  --color-brand-500: #7c6fe0;
+  --color-brand-600: #5b50b0;
+  --color-brand-700: #554aa6;
+  --color-brand-800: #413889;
+  --color-brand-900: #2a2363;
+  --color-brand-950: #1b1640;
+
+  /* Neutrals: ink-anchored, faintly lavender (replaces Tailwind slate) */
+  --color-slate-50: #f8f7fc;
+  --color-slate-100: #f1eff9;
+  --color-slate-200: #e7e4f4;
+  --color-slate-300: #d4d0e6;
+  --color-slate-400: #9a95bc;
+  --color-slate-500: #6b6785;
+  --color-slate-600: #4b5275;
+  --color-slate-700: #36334f;
+  --color-slate-800: #24213a;
+  --color-slate-900: #13111e;
+  --color-slate-950: #0b0a12;
+
+  /* Secondary accent follows the family hue (replaces Tailwind indigo) */
+  --color-indigo-50: #f5f3ff;
+  --color-indigo-100: #ede9ff;
+  --color-indigo-200: #dcd6fb;
+  --color-indigo-300: #c2b9f4;
+  --color-indigo-400: #9f93ea;
+  --color-indigo-500: #7c6fe0;
+  --color-indigo-600: #685dbc;
+  --color-indigo-700: #554aa6;
+  --color-indigo-800: #413889;
+  --color-indigo-900: #2a2363;
+  --color-indigo-950: #1b1640;
+
+  --shadow-card: 0 1px 2px rgb(19 17 30 / 0.04), 0 1px 1px rgb(19 17 30 / 0.02);
+  --shadow-lift: 0 8px 24px -8px rgb(65 56 137 / 0.18), 0 2px 6px rgb(19 17 30 / 0.05);
 }
 
-body {
-  @apply bg-canvas text-ink font-sans antialiased;
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3 { letter-spacing: -0.02em; }
+  table { font-variant-numeric: tabular-nums; }
+  input, select, textarea {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus {
+    border-color: var(--color-brand-400);
+    box-shadow: 0 0 0 3px rgb(124 111 224 / 0.15);
+    outline: none;
+  }
 }
+
+/* ── Interaction defaults ──────────────────────────────────────────── */
+button:not(:disabled), [role="button"]:not([aria-disabled]) { cursor: pointer; }
+button, [role="button"], a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button { transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease; }
+button:not(:disabled):active { transform: translateY(0.5px); }
+select, input[type="checkbox"], input[type="radio"] { cursor: pointer; accent-color: var(--color-brand); }
 
 :focus-visible {
   outline: 2px solid rgb(124 111 224 / 0.65);
   outline-offset: 2px;
   border-radius: 4px;
+}
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
+
+::selection { background: var(--color-mist); color: var(--color-brand-900); }
+
+* { scrollbar-width: thin; scrollbar-color: #c9c3ee transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: #d6d1f2; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: #b7aee9; border: 2px solid transparent; background-clip: content-box; }
+
+/* A page fades in rather than snapping. */
+@keyframes revuIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.revu-in { animation: revuIn 0.22s ease-out both; }
+
+/* The gold star of Star Scholars: a slow shine that draws the eye once. */
+@keyframes revuShine { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.revu-star {
+  background-image: linear-gradient(110deg, #fdf3d9 0%, #fbe7b4 40%, #fff8e6 50%, #fbe7b4 60%, #fdf3d9 100%);
+  background-size: 200% 100%;
+  animation: revuShine 3.5s ease-in-out 0.4s 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

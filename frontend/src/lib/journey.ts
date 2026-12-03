@@ -19,6 +19,8 @@ export interface PageLink {
   to: string
   label: string
   roles: Role[]
+  /** A highlight: shown as a gold button and in the menu of its own, not as a plain tab. */
+  featured?: boolean
 }
 
 export interface Module {
@@ -142,7 +144,7 @@ export function modules(t: T): Module[] {
       pages: [
         { to: '/analysis', label: 'Analysis', roles: ALL },
         { to: '/holistic', label: 'Holistic report', roles: ALL },
-        { to: '/scholar', label: 'Scholar tracker', roles: ALL },
+        { to: '/scholar', label: 'Star Scholars', roles: ALL, featured: true },
         { to: '/reports', label: t('report.report_card', { count: 2 }), roles: ['admin', 'class_teacher'] },
       ],
     },

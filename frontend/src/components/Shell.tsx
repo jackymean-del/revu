@@ -34,6 +34,8 @@ interface Item {
   /** A step revU does not do yet: listed in its place, not a link. */
   soon?: boolean
   exact?: boolean
+  /** A highlight, drawn in gold. */
+  star?: boolean
 }
 interface Section {
   heading: string
@@ -63,6 +65,8 @@ function useSections(ms: Module[]): Section[] {
     const exams = steps('exams')
     if (master.length) out.push({ heading: 'Master', items: master })
     if (exams.length) out.push({ heading: 'Exam steps', items: exams })
+    const stars = ms.flatMap((m) => visiblePages(m, roles).filter((p) => p.featured))
+    if (stars.length) out.push({ heading: 'Highlights', items: stars.map((p) => ({ to: p.to, label: p.label, icon: 'star', star: true })) })
   }
   const adminItems: Item[] = []
   if (admin || roles.includes('principal')) adminItems.push({ to: '/settings/history', label: 'History', icon: 'history' })
@@ -140,7 +144,9 @@ function StepBar({ ms, path }: { ms: Module[]; path: string }) {
   if (path === '/') return null
   const showNext = next && next.to !== path && !(hit && next.module === hit.module.key && hit.page.to === next.to)
   if (!hit && !showNext) return null
-  const pages = hit ? visiblePages(hit.module, roles) : []
+  const all = hit ? visiblePages(hit.module, roles) : []
+  const pages = all.filter((p) => !p.featured)
+  const stars = all.filter((p) => p.featured)
   return (
     <div className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur print:hidden">
       <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 px-4 sm:px-6">
@@ -151,20 +157,31 @@ function StepBar({ ms, path }: { ms: Module[]; path: string }) {
           </p>
         )}
         {pages.length > 1 && (
-          <nav aria-label={hit!.module.title} className="flex flex-wrap gap-1">
+          <nav aria-label={hit!.module.title} className="flex flex-wrap gap-0.5 rounded-lg bg-canvas p-0.5">
             {pages.map((p) => (
               <Link
                 key={p.to}
                 to={p.to}
-                className="rounded-md px-2.5 py-1.5 text-sm font-semibold"
-                activeProps={{ className: 'bg-mist text-brand', 'aria-current': 'page' }}
-                inactiveProps={{ className: 'text-muted hover:bg-canvas hover:text-ink' }}
+                className="rounded-md px-2.5 py-1 text-sm font-semibold transition-colors"
+                activeProps={{ className: 'bg-white text-brand shadow-card ring-1 ring-line', 'aria-current': 'page' }}
+                inactiveProps={{ className: 'text-muted hover:text-ink' }}
               >
                 {p.label}
               </Link>
             ))}
           </nav>
         )}
+        {stars.map((p) => (
+          <Link
+            key={p.to}
+            to={p.to}
+            className="revu-star flex items-center gap-1.5 rounded-full border border-gold/40 px-3 py-1 text-sm font-bold text-gold-600 shadow-card hover:border-gold hover:shadow-lift"
+            activeProps={{ className: 'ring-2 ring-gold/40', 'aria-current': 'page' }}
+          >
+            <Icon name="star" size={15} className="fill-gold text-gold" />
+            {p.label}
+          </Link>
+        ))}
         {showNext && (
           <Link to={next.to} className="ml-auto flex items-center gap-2 rounded-full border border-brand/30 bg-mist px-3 py-1 text-sm font-semibold text-brand hover:border-brand">
             <span className="text-xs font-bold uppercase tracking-wide text-brand/70">Next</span>
@@ -297,8 +314,9 @@ export function Shell() {
                   <div className="mx-2.5 my-2 h-px bg-line" />
                 ))}
               {s.items.map((item) => {
+                const hit = moduleOf(ms, path)
                 const here =
-                  item.key !== undefined ? moduleOf(ms, path)?.module.key === item.key : item.exact ? path === item.to : path === item.to || path.startsWith(item.to + '/')
+                  item.key !== undefined ? hit?.module.key === item.key && !hit.page.featured : item.exact ? path === item.to : path === item.to || path.startsWith(item.to + '/')
                 if (item.soon)
                   return (
                     <span
@@ -323,11 +341,16 @@ export function Shell() {
                     to={item.to}
                     title={wide ? undefined : item.label}
                     aria-current={here ? 'page' : undefined}
-                    className={`mb-0.5 flex items-center rounded-lg text-sm transition-colors ${wide ? 'gap-2.5 px-2.5 py-2' : 'justify-center py-2.5'} ${
-                      here ? 'bg-mist font-bold text-brand' : 'font-medium text-muted hover:bg-canvas hover:text-ink'
+                    className={`relative mb-0.5 flex items-center rounded-lg text-sm transition-colors ${wide ? 'gap-2.5 px-2.5 py-2' : 'justify-center py-2.5'} ${
+                      item.star
+                        ? `${here ? 'bg-gold-100 ring-1 ring-gold/40' : 'revu-star hover:ring-1 hover:ring-gold/40'} font-bold text-gold-600`
+                        : here
+                          ? 'bg-mist font-semibold text-ink'
+                          : 'font-medium text-muted hover:bg-canvas hover:text-ink'
                     }`}
                   >
-                    <Icon name={item.icon} className="shrink-0" />
+                    {here && !item.star && wide && <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-brand" />}
+                    <Icon name={item.icon} className={`shrink-0 ${item.star ? 'fill-gold text-gold' : here ? 'text-brand' : 'text-slate-400'}`} />
                     {wide && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
                     {item.to === '/' && waits > 0 && (
                       <span className={`grid min-w-5 place-items-center rounded-full bg-amber-500 px-1 text-[11px] font-bold text-white ${wide ? '' : 'absolute -mt-6 ml-6'}`} aria-label={`${waits} waiting for you`}>

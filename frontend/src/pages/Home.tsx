@@ -112,6 +112,25 @@ export function Home() {
         </section>
       )}
 
+      {ms.some((m) => visiblePages(m, roles).some((p) => p.featured && p.to === '/scholar')) && (
+        <Link
+          to="/scholar"
+          className="revu-star group flex flex-wrap items-center gap-4 rounded-2xl border border-gold/30 p-4 shadow-card transition-shadow hover:shadow-lift print:hidden"
+        >
+          <span className="grid size-11 place-items-center rounded-xl bg-white shadow-card">
+            <Icon name="star" size={22} className="fill-gold text-gold" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-extrabold text-ink">Star Scholars</span>
+            <span className="block text-sm text-muted">Who shines, who stays on top and who scores a perfect 100, exam by exam.</span>
+          </span>
+          <span className="flex items-center gap-1.5 text-sm font-bold text-gold-600">
+            See the stars
+            <Icon name="arrow" size={16} className="transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </Link>
+      )}
+
       {(
         [
           { id: 'master', title: 'Master', note: 'Set up once, changed when something changes', cols: 'sm:grid-cols-3' },

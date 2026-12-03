@@ -3,17 +3,21 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { downloadScholarTracker, getScholarTracker, listStructure, type Section, putScholarPrevious, putScholarSettings, type ScholarRow, type ScholarSettings, type ScholarTracker } from '../api/client'
 import { ApiError } from '../api/problem'
+import { Icon } from '../components/Icon'
 import { Loading } from '../components/Loading'
 import { useOrg } from '../lib/org-context'
 import { filters, keep, ordered, signed, toneClass, toneOf, toneWord, type Filter, type Order, type Tone } from '../lib/scholar'
 import { useT } from '../lib/terminology/terms-context'
 import { useSectionNames } from './people/sections'
 
-const select = 'rounded-md border border-line bg-white px-2 py-1.5 text-sm'
+const select = 'rounded-lg border border-line bg-white px-2.5 py-1.5 text-sm'
+const heroSelect = 'rounded-lg border-0 bg-white px-2.5 py-1.5 text-sm font-semibold text-ink shadow-card'
+const heroButton = 'flex h-[34px] items-center gap-1.5 rounded-lg bg-white/15 px-3 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/25'
+const empty = 'rounded-xl border border-line bg-white p-5 text-sm text-muted shadow-card'
 const button = 'rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-brand hover:bg-mist disabled:opacity-50'
 const primary = 'rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50'
-const th = 'whitespace-nowrap px-2 py-2 text-left text-xs font-semibold text-muted'
-const td = 'whitespace-nowrap px-2 py-1.5'
+const th = 'whitespace-nowrap px-2.5 py-2 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-subtle'
+const td = 'whitespace-nowrap px-2.5 py-2'
 
 /** The year before, by its own name, such as 2025-26. */
 const beforeOf = (d: ScholarTracker, year: string) => d.previousYear || `the ${year} before`
@@ -23,7 +27,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const pct = (n: number | undefined) => (n === undefined ? '' : `${n.toFixed(2).replace(/\.?0+$/, '')}%`)
 
 /**
- * Scholar tracker: every exam of the year beside last year's percentage,
+ * Star Scholars: every exam of the year beside last year's percentage,
  * who is a scholar, which of last year's scholars kept it, and who got full
  * marks. Worked out from marks; only last year's figures can be entered,
  * for students whose marks from that year are not in revU.
@@ -48,6 +52,7 @@ export function Scholar() {
   const [tab, setTab] = useState<'students' | 'toppers'>('students')
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [how, setHow] = useState(false)
   const go = (change: { level?: string; section?: string }) => void navigate({ search: { level: levelId, section: sectionId || undefined, ...change } })
 
   if (loading || (orgId && structure.isPending)) return <Loading page />
@@ -56,59 +61,84 @@ export function Scholar() {
   const mark = data?.settings.threshold ?? 95
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-8 sm:px-6">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Scholar tracker</h1>
-        <p className="mt-1 max-w-3xl text-muted">
-          Every exam of the {t('period.year', { lower: true })}, beside each one's figure from the {t('period.year', { lower: true })} before. A scholar averages {mark}% or more; a scholar of the {t('period.year', { lower: true })} before stays
-          consistent while the average of that figure and every exam so far stays there. Perfect 100 is full marks in a {t('course.subject', { lower: true })}.
-        </p>
-      </div>
+    <div className="revu-in mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:py-8">
+      <header className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-5 text-white shadow-lift sm:p-6">
+        <Icon name="star" size={180} className="pointer-events-none absolute -right-8 -top-10 rotate-12 fill-white/5 text-white/10" />
+        <div className="relative flex flex-wrap items-end gap-x-6 gap-y-4">
+          <div className="min-w-0 flex-1">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-bold text-gold-100 ring-1 ring-gold/40">
+              <Icon name="star" size={13} className="fill-gold text-gold" /> Star Scholars
+            </p>
+            <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">Who shines, who stays on top, who scores 100</h1>
+            <p className="mt-1 text-sm text-white/75">
+              Scholars at {mark}% or more, consistency against the {t('period.year', { lower: true })} before, and every perfect score, worked out from marks.{' '}
+              <button type="button" className="font-semibold text-white underline decoration-white/40 underline-offset-2 hover:decoration-white" aria-expanded={how} onClick={() => setHow((x) => !x)}>
+                {how ? 'Hide how it works' : 'How it works'}
+              </button>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1 text-xs font-semibold text-white/75">
+              {t('group.level')}
+              <select aria-label={t('group.level')} className={heroSelect} value={levelId} onChange={(e) => go({ level: e.target.value, section: undefined })}>
+                {levels.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-semibold text-white/75">
+              {t('group.section')}
+              <select aria-label={t('group.section')} className={heroSelect} value={sectionId} onChange={(e) => go({ section: e.target.value || undefined })}>
+                <option value="">All {t('group.section', { count: 2, lower: true })}</option>
+                {sections.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {data && data.students.length > 0 && (
+              <button
+                type="button"
+                className={heroButton}
+                onClick={() => {
+                  setNote(null)
+                  downloadScholarTracker(orgId, q, `star-scholars-${data.level.replace(/\s+/g, '-')}.xlsx`).then(
+                    () => setNote({ text: 'The workbook is downloaded.' }),
+                    (e) => setNote({ text: e instanceof ApiError ? e.message : 'That did not download. Try again.', error: true }),
+                  )
+                }}
+              >
+                <Icon name="download" size={16} /> Excel
+              </button>
+            )}
+            {data?.canEdit && (
+              <button type="button" className={heroButton} aria-expanded={settingsOpen} onClick={() => setSettingsOpen((x) => !x)} title="Scholar mark and bands">
+                <Icon name="sliders" size={16} label="Scholar mark and bands" />
+              </button>
+            )}
+          </div>
+        </div>
+        {how && (
+          <ul className="relative mt-4 grid gap-2 rounded-xl bg-white/10 p-3 text-sm text-white/90 ring-1 ring-white/15 sm:grid-cols-2">
+            <li>
+              <b>Scholar:</b> an average of {mark}% or more over the exams so far.
+            </li>
+            <li>
+              <b>Consistent:</b> a scholar of the {t('period.year', { lower: true })} before whose average with every exam so far stays at {mark}%.
+            </li>
+            <li>
+              <b>Perfect 100:</b> full marks in a {t('course.subject', { lower: true })}; every time means in the {t('period.year', { lower: true })} before and every exam since.
+            </li>
+            <li>
+              <b>Eligible:</b> consistent, Perfect 100 every time, or both.
+            </li>
+          </ul>
+        )}
+      </header>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {t('group.level')}
-          <select aria-label={t('group.level')} className={select} value={levelId} onChange={(e) => go({ level: e.target.value, section: undefined })}>
-            {levels.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
-          {t('group.section')}
-          <select aria-label={t('group.section')} className={select} value={sectionId} onChange={(e) => go({ section: e.target.value || undefined })}>
-            <option value="">All {t('group.section', { count: 2, lower: true })}</option>
-            {sections.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="flex-1" />
-        {data?.canEdit && (
-          <button type="button" className={button} aria-expanded={settingsOpen} onClick={() => setSettingsOpen((x) => !x)}>
-            Scholar mark and bands
-          </button>
-        )}
-        {data && data.students.length > 0 && (
-          <button
-            type="button"
-            className={button}
-            onClick={() => {
-              setNote(null)
-              downloadScholarTracker(orgId, q, `scholar-tracker-${data.level.replace(/\s+/g, '-')}.xlsx`).then(
-                () => setNote({ text: 'The workbook is downloaded.' }),
-                (e) => setNote({ text: e instanceof ApiError ? e.message : 'That did not download. Try again.', error: true }),
-              )
-            }}
-          >
-            Download Excel
-          </button>
-        )}
-      </div>
       {note && (
         <p role={note.error ? 'alert' : 'status'} className={`text-sm ${note.error ? 'font-semibold text-red-700' : 'text-muted'}`}>
           {note.text}
@@ -117,34 +147,35 @@ export function Scholar() {
       {settingsOpen && data && <SettingsPanel orgId={orgId} settings={data.settings} onDone={() => setSettingsOpen(false)} />}
 
       {!levelId ? (
-        <p className="rounded-xl border border-line bg-white p-4 text-sm text-muted">No {t('group.level', { count: 2, lower: true })} in this {t('period.year', { lower: true })} yet.</p>
+        <p className={empty}>No {t('group.level', { count: 2, lower: true })} in this {t('period.year', { lower: true })} yet.</p>
       ) : tracker.error ? (
-        <p role="alert" className="rounded-xl border border-line bg-white p-4 text-sm font-semibold text-red-700">
-          {tracker.error instanceof ApiError ? tracker.error.message : 'The tracker did not load. Try again.'}
+        <p role="alert" className={`${empty} font-semibold text-red-700`}>
+          {tracker.error instanceof ApiError ? tracker.error.message : 'This did not load. Try again.'}
         </p>
       ) : !data ? (
         <Loading />
       ) : data.students.length === 0 ? (
-        <p className="rounded-xl border border-line bg-white p-4 text-sm text-muted">No {t('person.student', { count: 2, lower: true })} here yet.</p>
+        <p className={empty}>No {t('person.student', { count: 2, lower: true })} here yet.</p>
       ) : (
         <>
           <Glance data={data} />
-          <div role="tablist" className="flex gap-1 border-b border-line">
+          <div role="tablist" className="inline-flex gap-0.5 rounded-lg bg-white p-0.5 shadow-card ring-1 ring-line">
             {(
               [
-                ['students', `Every ${t('person.student', { lower: true })}`],
-                ['toppers', `Perfect 100 (${data.toppers.length})`],
+                ['students', `Every ${t('person.student', { lower: true })}`, data.students.length],
+                ['toppers', 'Perfect 100', data.toppers.length],
               ] as const
-            ).map(([key, label]) => (
+            ).map(([key, label, n]) => (
               <button
                 key={key}
                 type="button"
                 role="tab"
                 aria-selected={tab === key}
-                className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${tab === key ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'}`}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold ${tab === key ? 'bg-brand text-white' : 'text-muted hover:text-ink'}`}
                 onClick={() => setTab(key)}
               >
                 {label}
+                <span className={`rounded-full px-1.5 text-xs tabular-nums ${tab === key ? 'bg-white/20' : 'bg-canvas'}`}>{n}</span>
               </button>
             ))}
           </div>
@@ -155,62 +186,81 @@ export function Scholar() {
   )
 }
 
-/** The counts: four figures for the latest exam, then every exam in a table. */
+/** The counts: four figures as of the latest exam, then exam by exam. */
 function Glance({ data }: { data: ScholarTracker }) {
   const t = useT()
   const before = beforeOf(data, t('period.year', { lower: true }))
   const latest = [...data.glance].reverse().find((g) => g.exam)
   const tiles = latest
     ? [
-        { label: `Scholars in ${latest.label}`, value: latest.scholars, hint: `${data.settings.threshold}% or more in that exam` },
-        { label: 'Consistent scholars', value: latest.consistent, hint: `Scholars of ${before} still at the mark` },
-        { label: 'Perfect 100 every time', value: latest.perfect, hint: `Full marks in ${before} and in every exam so far` },
-        { label: 'Eligible', value: latest.eligible, hint: 'Consistent, Perfect 100 or both' },
+        { label: 'Scholars', value: latest.scholars, hint: `${data.settings.threshold}% or more in ${latest.label}`, chip: 'bg-gold-100 text-gold-600', icon: 'star' as const },
+        { label: 'Consistent', value: latest.consistent, hint: `Scholars of ${before} still at the mark`, chip: 'bg-emerald-50 text-emerald-700', icon: 'trend' as const },
+        { label: 'Perfect 100 every time', value: latest.perfect, hint: `In ${before} and every exam since`, chip: 'bg-violet-50 text-violet-700', icon: 'check' as const },
+        { label: 'Eligible', value: latest.eligible, hint: 'Consistent, Perfect 100 or both', chip: 'bg-mist text-brand', icon: 'up' as const },
       ]
     : []
   return (
-    <section aria-label="At a glance" className="space-y-3">
+    <section aria-label="At a glance" className="grid gap-4 lg:grid-cols-5">
       {tiles.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:col-span-2">
           {tiles.map((x) => (
-            <div key={x.label} className="rounded-xl border border-line bg-white p-3" title={x.hint}>
-              <p className="text-xs font-semibold text-muted">{x.label}</p>
-              <p className="mt-1 text-2xl font-extrabold tabular-nums">{x.value}</p>
-              <p className="text-xs text-muted">{x.hint}</p>
+            <div key={x.label} className="rounded-xl border border-line bg-white p-4 shadow-card">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-muted">{x.label}</p>
+                <span className={`grid size-7 place-items-center rounded-lg ${x.chip}`}>
+                  <Icon name={x.icon} size={15} className={x.icon === 'star' ? 'fill-gold text-gold' : ''} />
+                </span>
+              </div>
+              <p className="mt-2 text-3xl font-extrabold tracking-[-0.02em] tabular-nums">{x.value}</p>
+              <p className="mt-0.5 text-xs text-subtle">{x.hint}</p>
             </div>
           ))}
         </div>
       )}
-      <div className="overflow-x-auto rounded-xl border border-line bg-white">
-        <table className="w-full text-sm">
-          <thead className="border-b border-line bg-mist/60">
-            <tr>
-              <th className={th}>At a glance</th>
-              <th className={th}>Scholars</th>
-              <th className={th}>Consistent</th>
-              <th className={th}>Perfect 100</th>
-              <th className={th}>Both</th>
-              <th className={th}>Eligible</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.glance.map((g) => (
-              <tr key={g.label} className="border-b border-line/60 last:border-0">
-                <th scope="row" className={`${td} text-left font-semibold`}>
-                  {g.exam ? g.label : cap(before)}
+      <div className={`overflow-hidden rounded-xl border border-line bg-white shadow-card ${tiles.length ? 'lg:col-span-3' : 'lg:col-span-5'}`}>
+        <p className="border-b border-line px-4 py-2.5 text-sm font-bold">Exam by exam</p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line">
+                <th className={`${th} pl-4`}>
+                  <span className="sr-only">Exam</span>
                 </th>
-                <td className={`${td} tabular-nums`}>{g.scholars}</td>
-                <td className={`${td} tabular-nums`}>{g.exam ? g.consistent : ''}</td>
-                <td className={`${td} tabular-nums`}>{g.perfect}</td>
-                <td className={`${td} tabular-nums`}>{g.exam ? g.both : ''}</td>
-                <td className={`${td} font-semibold tabular-nums`}>{g.exam ? g.eligible : ''}</td>
+                <th className={th}>Scholars</th>
+                <th className={th}>Consistent</th>
+                <th className={th}>Perfect 100</th>
+                <th className={th}>Both</th>
+                <th className={th}>Eligible</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.glance.map((g) => (
+                <tr key={g.label} className="border-b border-line/60 last:border-0 hover:bg-canvas/60">
+                  <th scope="row" className={`${td} pl-4 text-left font-semibold ${g.exam ? '' : 'text-muted'}`}>
+                    {g.exam ? g.label : cap(before)}
+                  </th>
+                  <td className={td}>
+                    <Count n={g.scholars} />
+                  </td>
+                  <td className={td}>{g.exam ? <Count n={g.consistent} /> : ''}</td>
+                  <td className={td}>
+                    <Count n={g.perfect} />
+                  </td>
+                  <td className={td}>{g.exam ? <Count n={g.both} /> : ''}</td>
+                  <td className={td}>{g.exam ? <Count n={g.eligible} strong /> : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   )
+}
+
+/** A count, quiet when it is nothing. */
+function Count({ n, strong }: { n: number; strong?: boolean }) {
+  return <span className={`tabular-nums ${n === 0 ? 'text-slate-400' : strong ? 'font-extrabold text-brand' : 'font-semibold'}`}>{n}</span>
 }
 
 const badge: Record<string, string> = {
@@ -273,12 +323,12 @@ function Students({ orgId, data, all }: { orgId: string; data: ScholarTracker; a
       {editing ? (
         <PreviousEditor orgId={orgId} data={data} rows={rows} onDone={() => setEditing(false)} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-white">
+        <div className="overflow-x-auto rounded-xl border border-line bg-white shadow-card">
           <table className="w-full text-sm">
-            <thead className="border-b border-line bg-mist/60">
+            <thead className="border-b border-line bg-slate-50">
               <tr>
                 <th className={th}>{t('person.roll_no')}</th>
-                <th className={`${th} sticky left-0 bg-mist`}>{t('person.student')}</th>
+                <th className={`${th} sticky left-0 bg-slate-50`}>{t('person.student')}</th>
                 {all && <th className={th}>{t('group.section')}</th>}
                 <th className={th}>{cap(before)}</th>
                 {data.exams.map((e) => (
@@ -316,7 +366,7 @@ function Students({ orgId, data, all }: { orgId: string; data: ScholarTracker; a
 function Line({ r, data, all }: { r: ScholarRow; data: ScholarTracker; all: boolean }) {
   const mark = data.settings.threshold
   return (
-    <tr className="border-b border-line/60 last:border-0">
+    <tr className="border-b border-line/60 last:border-0 hover:bg-canvas/60">
       <td className={`${td} tabular-nums text-muted`}>{r.rollNo}</td>
       <td className={`${td} sticky left-0 bg-white font-semibold ${r.starred ? 'text-emerald-700' : ''}`} title={r.starred ? `${mark}% or more in some exam` : undefined}>
         {r.name}
@@ -416,9 +466,9 @@ function PreviousEditor({ orgId, data, rows, onDone }: { orgId: string; data: Sc
         For {t('person.student', { count: 2, lower: true })} whose marks from {before} are not in revU. What you enter here is used in place of revU's own
         figure; clear it to go back to revU's.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line bg-white">
+      <div className="overflow-x-auto rounded-xl border border-line bg-white shadow-card">
         <table className="w-full text-sm">
-          <thead className="border-b border-line bg-mist/60">
+          <thead className="border-b border-line bg-slate-50">
             <tr>
               <th className={th}>{t('person.roll_no')}</th>
               <th className={th}>{t('person.student')}</th>
@@ -532,9 +582,9 @@ function Toppers({ data, all }: { data: ScholarTracker; all: boolean }) {
   const before = beforeOf(data, t('period.year', { lower: true }))
   if (data.toppers.length === 0) return <p className="rounded-xl border border-line bg-white p-4 text-sm text-muted">No full marks yet.</p>
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-white">
+    <div className="overflow-x-auto rounded-xl border border-line bg-white shadow-card">
       <table className="w-full text-sm">
-        <thead className="border-b border-line bg-mist/60">
+        <thead className="border-b border-line bg-slate-50">
           <tr>
             <th className={th}>{t('person.roll_no')}</th>
             <th className={th}>{t('person.student')}</th>
