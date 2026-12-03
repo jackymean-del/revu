@@ -84,7 +84,7 @@ const seedScheme = `{"schema": 1, "rounding": {"mode": "half_up", "places": 2, "
 // listed and seeded below; the cross-tenant test fails on one that is not.
 var tenantTables = []string{
 	"reexam_candidates", "reexams",
-	"holistic_insights", "holistic_notes", "holistic_voices", "holistic_ratings",
+	"holistic_insights", "scholar_previous", "holistic_notes", "holistic_voices", "holistic_ratings",
 	"paper_assignments", "paper_items", "paper_sections", "papers", "questions", "blueprint_cells", "blueprint_rows", "blueprints",
 	"group_members", "part_tags", "learning_outcomes", "lessons", "competencies", "reteach_marks", "report_run_items", "report_runs", "report_template_versions", "report_templates", "branding_versions", "computed_results", "scheme_assignments", "schemes", "sync_outbox_receipts", "layout_sort_rules", "layout_items", "layout_profiles", "result_stale_intents",
 	"assessment_participation", "evidence_history", "evidence", "bulk_writes", "assessment_parts", "assessment_scopes", "assessments",
@@ -178,6 +178,7 @@ func SeedOrg(t *testing.T, owner *pgxpool.Pool, name string) Org {
 		o.ID, paper, les, q)
 	one(`SELECT coalesce(revu_paper_sections($1)::text, 'done')`, paper)
 	one(`INSERT INTO paper_assignments (org_id, paper_id, section_id) VALUES ($1, $2, $3) RETURNING id`, o.ID, paper, o.SectionID)
+	one(`INSERT INTO scholar_previous (org_id, student_id, year_id, pct, perfect) VALUES ($1, $2, $3, 96.5, '{Mathematics}') RETURNING student_id`, o.ID, o.StudentID, o.YearID)
 	// A re-exam row on the seeded assessment itself, so every tenant table has a row.
 	one(`INSERT INTO reexams (assessment_id, org_id, source_id) VALUES ($2, $1, $2) RETURNING status`, o.ID, o.AssessmentID)
 	one(`INSERT INTO reexam_candidates (org_id, assessment_id, student_id, reason) VALUES ($1, $2, $3, 'Seed') RETURNING reason`, o.ID, o.AssessmentID, o.StudentID)

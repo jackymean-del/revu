@@ -2702,6 +2702,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/scholar/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The scholar mark and the grades the scholar tracker uses. */
+        get: operations["getScholarSettings"];
+        /** Move the scholar mark or change the grades (administrators). */
+        put: operations["putScholarSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/scholar/tracker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The scholar tracker for a class, or one section of it, in a year, worked out from marks. */
+        get: operations["getScholarTracker"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/scholar/tracker.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The scholar tracker as a workbook with the counts, every student and the subject toppers. */
+        get: operations["scholarTrackerXlsx"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/scholar/previous": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep last year's figures for students whose marks from that year are not in revU (administrators). */
+        put: operations["putScholarPrevious"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/writing-check": {
         parameters: {
             query?: never;
@@ -4979,6 +5048,94 @@ export interface components {
             /** @description The SOLO or custom level, with that taxonomy. */
             level?: string;
         };
+        ScholarGrade: {
+            name: string;
+            /** @description The percentage the grade starts at. */
+            min: number;
+        };
+        ScholarSettings: {
+            /** @description The percentage a scholar reaches. */
+            threshold: number;
+            /** @description Lowest first. */
+            grades: components["schemas"]["ScholarGrade"][];
+        };
+        ScholarExam: {
+            name: string;
+            /** @description Some marks are in. */
+            held: boolean;
+        };
+        ScholarCell: {
+            pct?: number;
+            grade?: string;
+            perfect: string[];
+        };
+        ScholarRow: {
+            studentId: string;
+            name: string;
+            rollNo?: string;
+            admissionNo?: string;
+            sectionId: string;
+            section: string;
+            previous?: number;
+            /** @description Where last year's figure came from, revu or entered. */
+            previousFrom?: string;
+            previousPerfect: string[];
+            exams: components["schemas"]["ScholarCell"][];
+            average?: number;
+            change?: number;
+            /** @description Improved, Declined or Maintained. */
+            trend?: string;
+            scholar: boolean;
+            cumulative: (number | null)[];
+            /** @description Consistent, Not retained or No data, for scholars of last year. */
+            consistent?: string;
+            /** @description Consistent + Perfect 100, Consistent or Perfect 100. */
+            eligible?: string;
+            starred: boolean;
+        };
+        ScholarGlance: {
+            label: string;
+            exam: boolean;
+            scholars: number;
+            consistent: number;
+            perfect: number;
+            both: number;
+            eligible: number;
+        };
+        ScholarTopper: {
+            studentId: string;
+            name: string;
+            rollNo?: string;
+            section: string;
+            previous: string[];
+            exams: string[][];
+        };
+        ScholarTracker: {
+            yearId: string;
+            year: string;
+            previousYear?: string;
+            levelId: string;
+            level: string;
+            settings: components["schemas"]["ScholarSettings"];
+            exams: components["schemas"]["ScholarExam"][];
+            /** @description The latest exam held, or -1. */
+            latest: number;
+            students: components["schemas"]["ScholarRow"][];
+            glance: components["schemas"]["ScholarGlance"][];
+            toppers: components["schemas"]["ScholarTopper"][];
+            canEdit: boolean;
+        };
+        ScholarPreviousEntry: {
+            /** Format: uuid */
+            studentId: string;
+            pct?: number | null;
+            perfect?: string[];
+        };
+        ScholarPreviousInput: {
+            /** Format: uuid */
+            yearId: string;
+            entries: components["schemas"]["ScholarPreviousEntry"][];
+        };
         HolisticLevel: {
             name: string;
             /** @description The percentage the level starts at. */
@@ -5265,6 +5422,10 @@ export interface components {
         };
     };
     parameters: {
+        ScholarYear: string;
+        ScholarLevel: string;
+        /** @description One section of the class; leave out for the whole class. */
+        ScholarSection: string;
         SectionQuery: string;
         /** @description The sections, comma separated, up to 60 of one year; their students read as one table. */
         SectionsQuery: string;
@@ -11160,6 +11321,142 @@ export interface operations {
                         drafted: number;
                     };
                 };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getScholarSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings, or the default of 95% and grades D to A+. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScholarSettings"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putScholarSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScholarSettings"];
+            };
+        };
+        responses: {
+            /** @description The settings as saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScholarSettings"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getScholarTracker: {
+        parameters: {
+            query: {
+                yearId: components["parameters"]["ScholarYear"];
+                levelId: components["parameters"]["ScholarLevel"];
+                /** @description One section of the class; leave out for the whole class. */
+                sectionId?: components["parameters"]["ScholarSection"];
+            };
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tracker. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScholarTracker"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    scholarTrackerXlsx: {
+        parameters: {
+            query: {
+                yearId: components["parameters"]["ScholarYear"];
+                levelId: components["parameters"]["ScholarLevel"];
+                /** @description One section of the class; leave out for the whole class. */
+                sectionId?: components["parameters"]["ScholarSection"];
+            };
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The spreadsheet. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putScholarPrevious: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScholarPreviousInput"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Problem"];
         };

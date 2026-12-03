@@ -4588,6 +4588,100 @@ paths:
                     type: integer
         default:
           $ref: "#/components/responses/Problem"
+  /v1/scholar/settings:
+    get:
+      operationId: getScholarSettings
+      summary: The scholar mark and the grades the scholar tracker uses.
+      tags: [scholar]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      responses:
+        "200":
+          description: The settings, or the default of 95% and grades D to A+.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScholarSettings"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: putScholarSettings
+      summary: Move the scholar mark or change the grades (administrators).
+      tags: [scholar]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScholarSettings"
+      responses:
+        "200":
+          description: The settings as saved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScholarSettings"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/scholar/tracker:
+    get:
+      operationId: getScholarTracker
+      summary: The scholar tracker for a class, or one section of it, in a year, worked out from marks.
+      tags: [scholar]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/ScholarYear"
+        - $ref: "#/components/parameters/ScholarLevel"
+        - $ref: "#/components/parameters/ScholarSection"
+      responses:
+        "200":
+          description: The tracker.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScholarTracker"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/scholar/tracker.xlsx:
+    get:
+      operationId: scholarTrackerXlsx
+      summary: The scholar tracker as a workbook with the counts, every student and the subject toppers.
+      tags: [scholar]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/ScholarYear"
+        - $ref: "#/components/parameters/ScholarLevel"
+        - $ref: "#/components/parameters/ScholarSection"
+      responses:
+        "200":
+          description: The spreadsheet.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/scholar/previous:
+    put:
+      operationId: putScholarPrevious
+      summary: Keep last year's figures for students whose marks from that year are not in revU (administrators).
+      tags: [scholar]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScholarPreviousInput"
+      responses:
+        "204":
+          description: Saved.
+        default:
+          $ref: "#/components/responses/Problem"
   /v1/writing-check:
     post:
       operationId: checkWriting
@@ -4815,6 +4909,28 @@ components:
       scheme: bearer
       description: The signed-in session token (shared bhusku sign-in).
   parameters:
+    ScholarYear:
+      name: yearId
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ScholarLevel:
+      name: levelId
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ScholarSection:
+      name: sectionId
+      in: query
+      required: false
+      description: One section of the class; leave out for the whole class.
+      schema:
+        type: string
+        format: uuid
     SectionQuery:
       name: sectionId
       in: query
@@ -8896,6 +9012,207 @@ components:
         level:
           type: string
           description: The SOLO or custom level, with that taxonomy.
+    ScholarGrade:
+      type: object
+      required: [name, min]
+      properties:
+        name:
+          type: string
+          maxLength: 12
+        min:
+          type: number
+          description: The percentage the grade starts at.
+    ScholarSettings:
+      type: object
+      required: [threshold, grades]
+      properties:
+        threshold:
+          type: number
+          description: The percentage a scholar reaches.
+        grades:
+          type: array
+          minItems: 2
+          maxItems: 10
+          description: Lowest first.
+          items:
+            $ref: "#/components/schemas/ScholarGrade"
+    ScholarExam:
+      type: object
+      required: [name, held]
+      properties:
+        name:
+          type: string
+        held:
+          type: boolean
+          description: Some marks are in.
+    ScholarCell:
+      type: object
+      required: [perfect]
+      properties:
+        pct:
+          type: number
+        grade:
+          type: string
+        perfect:
+          type: array
+          items:
+            type: string
+    ScholarRow:
+      type: object
+      required: [studentId, name, sectionId, section, previousPerfect, exams, scholar, cumulative, starred]
+      properties:
+        studentId:
+          type: string
+        name:
+          type: string
+        rollNo:
+          type: string
+        admissionNo:
+          type: string
+        sectionId:
+          type: string
+        section:
+          type: string
+        previous:
+          type: number
+        previousFrom:
+          type: string
+          description: Where last year's figure came from, revu or entered.
+        previousPerfect:
+          type: array
+          items:
+            type: string
+        exams:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScholarCell"
+        average:
+          type: number
+        change:
+          type: number
+        trend:
+          type: string
+          description: Improved, Declined or Maintained.
+        scholar:
+          type: boolean
+        cumulative:
+          type: array
+          items:
+            type: [number, "null"]
+        consistent:
+          type: string
+          description: Consistent, Not retained or No data, for scholars of last year.
+        eligible:
+          type: string
+          description: Consistent + Perfect 100, Consistent or Perfect 100.
+        starred:
+          type: boolean
+    ScholarGlance:
+      type: object
+      required: [label, exam, scholars, consistent, perfect, both, eligible]
+      properties:
+        label:
+          type: string
+        exam:
+          type: boolean
+        scholars:
+          type: integer
+        consistent:
+          type: integer
+        perfect:
+          type: integer
+        both:
+          type: integer
+        eligible:
+          type: integer
+    ScholarTopper:
+      type: object
+      required: [studentId, name, section, previous, exams]
+      properties:
+        studentId:
+          type: string
+        name:
+          type: string
+        rollNo:
+          type: string
+        section:
+          type: string
+        previous:
+          type: array
+          items:
+            type: string
+        exams:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+    ScholarTracker:
+      type: object
+      required: [yearId, year, levelId, level, settings, exams, latest, students, glance, toppers, canEdit]
+      properties:
+        yearId:
+          type: string
+        year:
+          type: string
+        previousYear:
+          type: string
+        levelId:
+          type: string
+        level:
+          type: string
+        settings:
+          $ref: "#/components/schemas/ScholarSettings"
+        exams:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScholarExam"
+        latest:
+          type: integer
+          description: The latest exam held, or -1.
+        students:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScholarRow"
+        glance:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScholarGlance"
+        toppers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScholarTopper"
+        canEdit:
+          type: boolean
+    ScholarPreviousEntry:
+      type: object
+      required: [studentId]
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        pct:
+          type: [number, "null"]
+          minimum: 0
+          maximum: 100
+        perfect:
+          type: array
+          maxItems: 30
+          items:
+            type: string
+    ScholarPreviousInput:
+      type: object
+      required: [yearId, entries]
+      properties:
+        yearId:
+          type: string
+          format: uuid
+        entries:
+          type: array
+          minItems: 1
+          maxItems: 3000
+          items:
+            $ref: "#/components/schemas/ScholarPreviousEntry"
     HolisticLevel:
       type: object
       required: [name, min]

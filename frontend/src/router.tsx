@@ -169,6 +169,16 @@ const holisticPage = createRoute({
   }),
   component: lazyRouteComponent(() => import('./pages/Holistic'), 'Holistic'),
 })
+const scholarPage = createRoute({
+  getParentRoute: () => root,
+  path: '/scholar',
+  // ?level= picks the class; &section= narrows it to one section.
+  validateSearch: (s: Record<string, unknown>): { level?: string; section?: string } => ({
+    ...(typeof s.level === 'string' ? { level: s.level } : {}),
+    ...(typeof s.section === 'string' ? { section: s.section } : {}),
+  }),
+  component: lazyRouteComponent(() => import('./pages/Scholar'), 'Scholar'),
+})
 const levelsPage = createRoute({
   getParentRoute: () => root,
   path: '/settings/levels',
@@ -195,7 +205,7 @@ const history = createRoute({
   component: lazyRouteComponent(() => import('./pages/Audit'), 'Audit'),
 })
 
-const routeTree = root.addChildren([home, system, signIn, family, signUp, ssoCallback, owner, groups, setup, people, exams, papersPage, assignPage, marks, results, analysis, reports, reportView, schemes, schemeEditor, choices, structure, yearsPage, teachingPage, branchesPage, subjectsPage, syllabusPage, paperSettingsPage, levelsPage, holisticPage, reexamPage, words, history])
+const routeTree = root.addChildren([home, system, signIn, family, signUp, ssoCallback, owner, groups, setup, people, exams, papersPage, assignPage, marks, results, analysis, reports, reportView, schemes, schemeEditor, choices, structure, yearsPage, teachingPage, branchesPage, subjectsPage, syllabusPage, paperSettingsPage, levelsPage, holisticPage, scholarPage, reexamPage, words, history])
 
 // Hovering or focusing a link loads that screen and its code before the
 // click, so moving around feels instant.

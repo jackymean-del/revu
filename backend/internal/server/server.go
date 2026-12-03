@@ -35,6 +35,7 @@ import (
 	"github.com/jackymean-del/revu/internal/reexam"
 	"github.com/jackymean-del/revu/internal/reports"
 	"github.com/jackymean-del/revu/internal/results"
+	"github.com/jackymean-del/revu/internal/scholar"
 	"github.com/jackymean-del/revu/internal/schemes"
 	"github.com/jackymean-del/revu/internal/setup"
 	"github.com/jackymean-del/revu/internal/structure"
@@ -125,6 +126,7 @@ func New(cfg config.Config, d Deps) *fiber.App {
 	syllabus.Routes(inOrg)
 	papers.Routes(inOrg, papers.Options{AI: d.AI})
 	writing.Routes(inOrg, d.AI)
+	scholar.Routes(inOrg)
 	reexam.Routes(inOrg)
 	holistic.Routes(inOrg, holistic.Options{Renderer: reports.Renderer{URL: cfg.GotenbergURL}, AI: d.AI})
 	reports.Routes(inOrg, reports.Options{Renderer: reports.Renderer{URL: cfg.GotenbergURL}, AppURL: cfg.AppURL, Now: d.Now})

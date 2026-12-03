@@ -142,6 +142,7 @@ export function modules(t: T): Module[] {
       pages: [
         { to: '/analysis', label: 'Analysis', roles: ALL },
         { to: '/holistic', label: 'Holistic report', roles: ALL },
+        { to: '/scholar', label: 'Scholar tracker', roles: ALL },
         { to: '/reports', label: t('report.report_card', { count: 2 }), roles: ['admin', 'class_teacher'] },
       ],
     },

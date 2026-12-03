@@ -543,6 +543,18 @@ export async function downloadHolisticPdf(orgId: string, body: { periodId: strin
   saveBlob(await res.blob(), filename)
 }
 
+// Scholar tracker: each exam's percentage beside last year's, scholars, consistency and full marks.
+export type ScholarTracker = components['schemas']['ScholarTracker']
+export type ScholarRow = components['schemas']['ScholarRow']
+export type ScholarSettings = components['schemas']['ScholarSettings']
+export type ScholarPreviousEntry = components['schemas']['ScholarPreviousEntry']
+type ScholarQuery = { yearId: string; levelId: string; sectionId?: string }
+const scholarQuery = (q: ScholarQuery) => new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][])
+export const getScholarTracker = (orgId: string, q: ScholarQuery, signal?: AbortSignal) => call<ScholarTracker>(`/v1/scholar/tracker?${scholarQuery(q)}`, { orgId, signal })
+export const downloadScholarTracker = (orgId: string, q: ScholarQuery, filename: string) => download(orgId, `/v1/scholar/tracker.xlsx?${scholarQuery(q)}`, filename)
+export const putScholarSettings = (orgId: string, body: ScholarSettings) => call<ScholarSettings>('/v1/scholar/settings', { orgId, method: 'PUT', body })
+export const putScholarPrevious = (orgId: string, body: { yearId: string; entries: ScholarPreviousEntry[] }) => call<void>('/v1/scholar/previous', { orgId, method: 'PUT', body })
+
 // Re-exams (B7, first slice).
 export type ReexamCriteria = components['schemas']['ReexamCriteria']
 export type ReexamPreview = components['schemas']['ReexamPreview']

@@ -5171,6 +5171,118 @@ type SchemeSummary struct {
 // SchemeSummaryStatus defines model for SchemeSummary.Status.
 type SchemeSummaryStatus string
 
+// ScholarCell defines model for ScholarCell.
+type ScholarCell struct {
+	Grade   string   `json:"grade,omitempty"`
+	Pct     float32  `json:"pct,omitempty"`
+	Perfect []string `json:"perfect"`
+}
+
+// ScholarExam defines model for ScholarExam.
+type ScholarExam struct {
+	// Held Some marks are in.
+	Held bool   `json:"held"`
+	Name string `json:"name"`
+}
+
+// ScholarGlance defines model for ScholarGlance.
+type ScholarGlance struct {
+	Both       int    `json:"both"`
+	Consistent int    `json:"consistent"`
+	Eligible   int    `json:"eligible"`
+	Exam       bool   `json:"exam"`
+	Label      string `json:"label"`
+	Perfect    int    `json:"perfect"`
+	Scholars   int    `json:"scholars"`
+}
+
+// ScholarGrade defines model for ScholarGrade.
+type ScholarGrade struct {
+	// Min The percentage the grade starts at.
+	Min  float32 `json:"min"`
+	Name string  `json:"name"`
+}
+
+// ScholarPreviousEntry defines model for ScholarPreviousEntry.
+type ScholarPreviousEntry struct {
+	Pct       float32  `json:"pct,omitempty"`
+	Perfect   []string `json:"perfect,omitempty"`
+	StudentId string   `json:"studentId"`
+}
+
+// ScholarPreviousInput defines model for ScholarPreviousInput.
+type ScholarPreviousInput struct {
+	Entries []ScholarPreviousEntry `json:"entries"`
+	YearId  string                 `json:"yearId"`
+}
+
+// ScholarRow defines model for ScholarRow.
+type ScholarRow struct {
+	AdmissionNo string  `json:"admissionNo,omitempty"`
+	Average     float32 `json:"average,omitempty"`
+	Change      float32 `json:"change,omitempty"`
+
+	// Consistent Consistent, Not retained or No data, for scholars of last year.
+	Consistent string     `json:"consistent,omitempty"`
+	Cumulative []*float32 `json:"cumulative"`
+
+	// Eligible Consistent + Perfect 100, Consistent or Perfect 100.
+	Eligible string        `json:"eligible,omitempty"`
+	Exams    []ScholarCell `json:"exams"`
+	Name     string        `json:"name"`
+	Previous float32       `json:"previous,omitempty"`
+
+	// PreviousFrom Where last year's figure came from, revu or entered.
+	PreviousFrom    string   `json:"previousFrom,omitempty"`
+	PreviousPerfect []string `json:"previousPerfect"`
+	RollNo          string   `json:"rollNo,omitempty"`
+	Scholar         bool     `json:"scholar"`
+	Section         string   `json:"section"`
+	SectionId       string   `json:"sectionId"`
+	Starred         bool     `json:"starred"`
+	StudentId       string   `json:"studentId"`
+
+	// Trend Improved, Declined or Maintained.
+	Trend string `json:"trend,omitempty"`
+}
+
+// ScholarSettings defines model for ScholarSettings.
+type ScholarSettings struct {
+	// Grades Lowest first.
+	Grades []ScholarGrade `json:"grades"`
+
+	// Threshold The percentage a scholar reaches.
+	Threshold float32 `json:"threshold"`
+}
+
+// ScholarTopper defines model for ScholarTopper.
+type ScholarTopper struct {
+	Exams     [][]string `json:"exams"`
+	Name      string     `json:"name"`
+	Previous  []string   `json:"previous"`
+	RollNo    string     `json:"rollNo,omitempty"`
+	Section   string     `json:"section"`
+	StudentId string     `json:"studentId"`
+}
+
+// ScholarTracker defines model for ScholarTracker.
+type ScholarTracker struct {
+	CanEdit bool            `json:"canEdit"`
+	Exams   []ScholarExam   `json:"exams"`
+	Glance  []ScholarGlance `json:"glance"`
+
+	// Latest The latest exam held, or -1.
+	Latest       int             `json:"latest"`
+	Level        string          `json:"level"`
+	LevelId      string          `json:"levelId"`
+	PreviousYear string          `json:"previousYear,omitempty"`
+	Settings     ScholarSettings `json:"settings"`
+	Students     []ScholarRow    `json:"students"`
+	Toppers      []ScholarTopper `json:"toppers"`
+	Year         string          `json:"year"`
+	YearId       string          `json:"yearId"`
+}
+
 // Section defines model for Section.
 type Section struct {
 	BranchId string `json:"branchId"`
@@ -5688,6 +5800,15 @@ type OrgId = string
 
 // PeriodQuery defines model for PeriodQuery.
 type PeriodQuery = string
+
+// ScholarLevel defines model for ScholarLevel.
+type ScholarLevel = string
+
+// ScholarSection defines model for ScholarSection.
+type ScholarSection = string
+
+// ScholarYear defines model for ScholarYear.
+type ScholarYear = string
 
 // SectionQuery defines model for SectionQuery.
 type SectionQuery = string
@@ -6784,6 +6905,48 @@ type NewSchemeVersionParams struct {
 	XOrgId OrgId `json:"X-Org-Id"`
 }
 
+// PutScholarPreviousParams defines parameters for PutScholarPrevious.
+type PutScholarPreviousParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// GetScholarSettingsParams defines parameters for GetScholarSettings.
+type GetScholarSettingsParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// PutScholarSettingsParams defines parameters for PutScholarSettings.
+type PutScholarSettingsParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// GetScholarTrackerParams defines parameters for GetScholarTracker.
+type GetScholarTrackerParams struct {
+	YearId  ScholarYear  `form:"yearId" json:"yearId"`
+	LevelId ScholarLevel `form:"levelId" json:"levelId"`
+
+	// SectionId One section of the class; leave out for the whole class.
+	SectionId ScholarSection `form:"sectionId,omitempty" json:"sectionId,omitempty"`
+
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// ScholarTrackerXlsxParams defines parameters for ScholarTrackerXlsx.
+type ScholarTrackerXlsxParams struct {
+	YearId  ScholarYear  `form:"yearId" json:"yearId"`
+	LevelId ScholarLevel `form:"levelId" json:"levelId"`
+
+	// SectionId One section of the class; leave out for the whole class.
+	SectionId ScholarSection `form:"sectionId,omitempty" json:"sectionId,omitempty"`
+
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
 // ListSectionsParams defines parameters for ListSections.
 type ListSectionsParams struct {
 	// IncludeRemoved Also list removed items, so they can be restored.
@@ -7467,6 +7630,12 @@ type UpdateSchemeJSONRequestBody = SchemeInput
 
 // DryRunSchemeJSONRequestBody defines body for DryRunScheme for application/json ContentType.
 type DryRunSchemeJSONRequestBody = DryRunInput
+
+// PutScholarPreviousJSONRequestBody defines body for PutScholarPrevious for application/json ContentType.
+type PutScholarPreviousJSONRequestBody = ScholarPreviousInput
+
+// PutScholarSettingsJSONRequestBody defines body for PutScholarSettings for application/json ContentType.
+type PutScholarSettingsJSONRequestBody = ScholarSettings
 
 // CreateSectionJSONRequestBody defines body for CreateSection for application/json ContentType.
 type CreateSectionJSONRequestBody = SectionInput
