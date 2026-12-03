@@ -17,8 +17,8 @@ export function EduPlanProvider({ signedIn, userKey, getToken, children }: { sig
         const token = await getToken()
         const res = await fetch(STATUS_URL, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
         if (!res.ok) throw new Error(String(res.status))
-        const s = (await res.json()) as { active?: boolean; trialAvailable?: boolean }
-        if (live) setPlan({ loaded: true, full: !!s.active, trialAvailable: !!s.trialAvailable })
+        const s = (await res.json()) as { active?: boolean; trialAvailable?: boolean; apps?: string[] }
+        if (live) setPlan({ loaded: true, full: !!s.active && (!s.apps || s.apps.includes('revu')), trialAvailable: !!s.trialAvailable })
       } catch {
         if (live) setPlan(OPEN)
       }
