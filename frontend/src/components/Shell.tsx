@@ -8,6 +8,7 @@ import { chooseYear } from '../lib/year'
 import { useSectionNames } from '../pages/people/sections'
 import { useT } from '../lib/terminology/terms-context'
 import { Account } from './Account'
+import { MyAppsButton } from './MyAppsButton'
 import { BrandLockup } from './BrandLockup'
 import { Icon } from './Icon'
 import type { IconName } from './icon-paths'
@@ -369,8 +370,9 @@ export function Shell() {
           ))}
         </nav>
 
-        <div className={`flex shrink-0 items-center border-t border-line py-2.5 ${wide ? 'gap-2 px-3' : 'justify-center'}`}>
+        <div className={`flex shrink-0 items-center border-t border-line py-2.5 ${wide ? 'gap-2 px-3' : 'flex-col justify-center gap-2'}`}>
           <Account />
+          <MyAppsButton compact={!wide} />
           {wide && <span className="truncate text-xs text-subtle">by bhusku</span>}
         </div>
       </aside>
@@ -384,6 +386,7 @@ export function Shell() {
             <BrandLockup />
             <span className="flex-1" />
             <Search pages={places} compact />
+            <MyAppsButton compact />
           </div>
         )}
         {/* With the menu collapsed, a page takes the room it gave up: the page-wide containers lose their cap. */}
