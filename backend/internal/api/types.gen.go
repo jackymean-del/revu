@@ -2241,6 +2241,24 @@ func (e SortRuleField) Valid() bool {
 	}
 }
 
+// Defines values for StaffBulkAction.
+const (
+	StaffBulkActionRemove  StaffBulkAction = "remove"
+	StaffBulkActionRestore StaffBulkAction = "restore"
+)
+
+// Valid indicates whether the value is a known member of the StaffBulkAction enum.
+func (e StaffBulkAction) Valid() bool {
+	switch e {
+	case StaffBulkActionRemove:
+		return true
+	case StaffBulkActionRestore:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StudentStatus.
 const (
 	StudentStatusStudentActive    StudentStatus = "active"
@@ -2264,22 +2282,22 @@ func (e StudentStatus) Valid() bool {
 
 // Defines values for StudentBulkAction.
 const (
-	Move    StudentBulkAction = "move"
-	Remove  StudentBulkAction = "remove"
-	Restore StudentBulkAction = "restore"
-	Status  StudentBulkAction = "status"
+	StudentBulkActionMove    StudentBulkAction = "move"
+	StudentBulkActionRemove  StudentBulkAction = "remove"
+	StudentBulkActionRestore StudentBulkAction = "restore"
+	StudentBulkActionStatus  StudentBulkAction = "status"
 )
 
 // Valid indicates whether the value is a known member of the StudentBulkAction enum.
 func (e StudentBulkAction) Valid() bool {
 	switch e {
-	case Move:
+	case StudentBulkActionMove:
 		return true
-	case Remove:
+	case StudentBulkActionRemove:
 		return true
-	case Restore:
+	case StudentBulkActionRestore:
 		return true
-	case Status:
+	case StudentBulkActionStatus:
 		return true
 	default:
 		return false
@@ -2583,6 +2601,21 @@ func (e WaitingKind) Valid() bool {
 	case SetReturned:
 		return true
 	case SetToApprove:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportStaffMultipartBodyApply.
+const (
+	ImportStaffMultipartBodyApplyTrue ImportStaffMultipartBodyApply = "true"
+)
+
+// Valid indicates whether the value is a known member of the ImportStaffMultipartBodyApply enum.
+func (e ImportStaffMultipartBodyApply) Valid() bool {
+	switch e {
+	case ImportStaffMultipartBodyApplyTrue:
 		return true
 	default:
 		return false
@@ -3209,6 +3242,9 @@ type BulkWrite struct {
 // Changed defines model for Changed.
 type Changed struct {
 	Changed int `json:"changed"`
+
+	// Skipped Chosen but left as they were.
+	Skipped int `json:"skipped,omitempty"`
 }
 
 // ChoiceCompleteness defines model for ChoiceCompleteness.
@@ -5515,6 +5551,44 @@ type Staff struct {
 	RemovedAt string `json:"removedAt,omitempty"`
 }
 
+// StaffBulk defines model for StaffBulk.
+type StaffBulk struct {
+	Action StaffBulkAction `json:"action"`
+	Ids    []string        `json:"ids"`
+}
+
+// StaffBulkAction defines model for StaffBulk.Action.
+type StaffBulkAction string
+
+// StaffFact defines model for StaffFact.
+type StaffFact struct {
+	SignsIn bool   `json:"signsIn"`
+	StaffId string `json:"staffId"`
+	Teaches int    `json:"teaches"`
+}
+
+// StaffImport defines model for StaffImport.
+type StaffImport struct {
+	Applied bool     `json:"applied,omitempty"`
+	Columns []string `json:"columns"`
+	Create  int      `json:"create"`
+
+	// Problems The first 200 rows that cannot be imported.
+	Problems       []StaffImportProblem `json:"problems"`
+	Rejected       int                  `json:"rejected"`
+	Rows           int                  `json:"rows"`
+	Unchanged      int                  `json:"unchanged"`
+	UnknownColumns []string             `json:"unknownColumns"`
+	Update         int                  `json:"update"`
+}
+
+// StaffImportProblem defines model for StaffImportProblem.
+type StaffImportProblem struct {
+	Name    string   `json:"name"`
+	Reasons []string `json:"reasons"`
+	Row     int      `json:"row"`
+}
+
 // StaffInput defines model for StaffInput.
 type StaffInput struct {
 	Designation string `json:"designation,omitempty"`
@@ -7192,6 +7266,45 @@ type CreateStaffParams struct {
 	XOrgId OrgId `json:"X-Org-Id"`
 }
 
+// ExportStaffParams defines parameters for ExportStaff.
+type ExportStaffParams struct {
+	// IncludeRemoved Also list removed items, so they can be restored.
+	IncludeRemoved IncludeRemoved `form:"includeRemoved,omitempty" json:"includeRemoved,omitempty"`
+
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// BulkStaffParams defines parameters for BulkStaff.
+type BulkStaffParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// ListStaffFactsParams defines parameters for ListStaffFacts.
+type ListStaffFactsParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// ImportStaffMultipartBody defines parameters for ImportStaff.
+type ImportStaffMultipartBody struct {
+	// Apply Write the rows; without it nothing changes.
+	Apply ImportStaffMultipartBodyApply `json:"apply,omitempty"`
+
+	// File .csv or .xlsx, first row headings.
+	File string `json:"file"`
+}
+
+// ImportStaffParams defines parameters for ImportStaff.
+type ImportStaffParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// ImportStaffMultipartBodyApply defines parameters for ImportStaff.
+type ImportStaffMultipartBodyApply string
+
 // RemoveStaffParams defines parameters for RemoveStaff.
 type RemoveStaffParams struct {
 	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
@@ -7863,6 +7976,12 @@ type UpdateSectionJSONRequestBody = SectionInput
 
 // CreateStaffJSONRequestBody defines body for CreateStaff for application/json ContentType.
 type CreateStaffJSONRequestBody = StaffInput
+
+// BulkStaffJSONRequestBody defines body for BulkStaff for application/json ContentType.
+type BulkStaffJSONRequestBody = StaffBulk
+
+// ImportStaffMultipartRequestBody defines body for ImportStaff for multipart/form-data ContentType.
+type ImportStaffMultipartRequestBody ImportStaffMultipartBody
 
 // UpdateStaffJSONRequestBody defines body for UpdateStaff for application/json ContentType.
 type UpdateStaffJSONRequestBody = StaffInput

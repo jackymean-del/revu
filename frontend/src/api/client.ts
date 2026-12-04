@@ -108,6 +108,16 @@ export const putStudentFields = (orgId: string, body: StudentFieldSettings) => c
 export const listStudents = (orgId: string, params: Record<string, string>, signal?: AbortSignal) =>
   call<StudentPage>(`/v1/students?${new URLSearchParams(params)}`, { orgId, signal })
 export const bulkStudents = (orgId: string, body: components['schemas']['StudentBulk']) => call<{ changed: number }>('/v1/students/bulk', { orgId, method: 'POST', body })
+export const bulkStaff = (orgId: string, body: components['schemas']['StaffBulk']) => call<components['schemas']['Changed']>('/v1/staff/bulk', { orgId, method: 'POST', body })
+export const listStaffFacts = (orgId: string, signal?: AbortSignal) => call<components['schemas']['StaffFact'][]>('/v1/staff/facts', { orgId, signal })
+export type StaffImport = components['schemas']['StaffImport']
+/** Checks a staff list, or with apply writes it. */
+export async function importStaff(orgId: string, file: File, apply: boolean): Promise<StaffImport> {
+  const form = new FormData()
+  form.append('file', file)
+  if (apply) form.append('apply', 'true')
+  return call<StaffImport>('/v1/staff/import', { orgId, method: 'POST', form })
+}
 export const putRollNumbers = (orgId: string, body: components['schemas']['RollNumbers']) => call<{ changed: number }>('/v1/students/roll-numbers', { orgId, method: 'PUT', body })
 
 /** Checks a class list; nothing changes until the import is applied. */

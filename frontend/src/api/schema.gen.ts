@@ -501,6 +501,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everyone on the staff as a workbook (administrators). */
+        get: operations["exportStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** For each staff member, whether they sign in and how many teaching assignments they have (administrators). */
+        get: operations["listStaffFacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a CSV or Excel staff list, or with apply=true write it. Rows match by employee number, then email, then a name only one person has. */
+        post: operations["importStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove or restore many staff at once (administrators). Someone who still teaches is not removed. */
+        post: operations["bulkStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/{id}": {
         parameters: {
             query?: never;
@@ -3363,6 +3431,36 @@ export interface components {
         };
         Changed: {
             changed: number;
+            /** @description Chosen but left as they were. */
+            skipped?: number;
+        };
+        StaffBulk: {
+            ids: string[];
+            /** @enum {string} */
+            action: "remove" | "restore";
+        };
+        StaffFact: {
+            /** Format: uuid */
+            staffId: string;
+            signsIn: boolean;
+            teaches: number;
+        };
+        StaffImportProblem: {
+            row: number;
+            name: string;
+            reasons: string[];
+        };
+        StaffImport: {
+            rows: number;
+            create: number;
+            update: number;
+            unchanged: number;
+            rejected: number;
+            columns: string[];
+            unknownColumns: string[];
+            /** @description The first 200 rows that cannot be imported. */
+            problems: components["schemas"]["StaffImportProblem"][];
+            applied?: boolean;
         };
         StudentPage: {
             items: components["schemas"]["Student"][];
@@ -6770,6 +6868,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Staff"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportStaff: {
+        parameters: {
+            query?: {
+                /** @description Also list removed items, so they can be restored. */
+                includeRemoved?: components["parameters"]["IncludeRemoved"];
+            };
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The spreadsheet. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listStaffFacts: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One entry per staff member. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffFact"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    importStaff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description .csv or .xlsx, first row headings.
+                     */
+                    file: string;
+                    /**
+                     * @description Write the rows; without it nothing changes.
+                     * @enum {string}
+                     */
+                    apply?: "true";
+                };
+            };
+        };
+        responses: {
+            /** @description What the file does, or did. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffImport"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    bulkStaff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffBulk"];
+            };
+        };
+        responses: {
+            /** @description How many changed, and how many were left as they were. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Changed"];
                 };
             };
             default: components["responses"]["Problem"];

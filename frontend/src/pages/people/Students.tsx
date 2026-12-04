@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useState } from 'react'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { bulkStudents, createStructure, download, listStudents, putRollNumbers, removeStructure, restoreStructure, updateStructure, type Student } from '../../api/client'
 import { ApiError } from '../../api/problem'
 import { EditableList } from '../../components/EditableList'
 import { Icon } from '../../components/Icon'
+import { Dialog, Drawer } from '../../components/Overlay'
 import { toBody, toDraft, type Draft, type FieldSpec } from '../../lib/forms'
 import { useT } from '../../lib/terminology/terms-context'
 import { useStudentFields } from './fields'
@@ -12,7 +13,11 @@ import { Import } from './Import'
 import { DetailFields } from './StudentFields'
 
 const input = 'w-full rounded-md border border-line bg-white px-2 py-1.5 text-sm focus:border-brand focus:outline-none'
-const STATUS: Record<string, string> = { active: 'Active', left: 'Left', graduated: 'Completed' }
+const STATUS: Record<string, string> = {
+  active: 'Active',
+  left: 'Left',
+  graduated: 'Completed',
+}
 
 const studentFields: FieldSpec[] = [
   { key: 'admissionNo', kind: 'text', required: true },
@@ -37,7 +42,14 @@ function StudentForm({ fields, draft, setDraft, errors }: { fields: Record<strin
               ))}
             </select>
           ) : (
-            <input aria-label={fields[f.key]} className={input} type={f.kind === 'date' ? 'date' : 'text'} value={String(draft[f.key] ?? '')} onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })} aria-invalid={errors[f.key] ? true : undefined} />
+            <input
+              aria-label={fields[f.key]}
+              className={input}
+              type={f.kind === 'date' ? 'date' : 'text'}
+              value={String(draft[f.key] ?? '')}
+              onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+              aria-invalid={errors[f.key] ? true : undefined}
+            />
           )}
           {errors[f.key] && <span className="mt-1 block text-xs font-semibold text-red-700">{errors[f.key]}</span>}
         </label>
@@ -82,7 +94,13 @@ function StudentPanel({ orgId, student, canEdit }: { orgId: string; student: Stu
   // Values of hidden fields ride along untouched, so hiding a field loses nothing.
   const [details, setDetails] = useState<Record<string, string>>(student.details ?? {})
   const removed = !!student.removedAt
-  const labels = { admissionNo: t('person.admission_no'), name: 'Name', preferredName: 'Preferred name', dob: 'Date of birth', status: 'Status' }
+  const labels = {
+    admissionNo: t('person.admission_no'),
+    name: 'Name',
+    preferredName: 'Preferred name',
+    dob: 'Date of birth',
+    status: 'Status',
+  }
   const submit = () => {
     const conv = toBody(studentFields, draft)
     if (!conv.ok) return save.setErrors(conv.errors)
@@ -110,17 +128,31 @@ function StudentPanel({ orgId, student, canEdit }: { orgId: string; student: Stu
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2">
           {removed ? (
-            <button type="button" disabled={save.busy} onClick={() => void save.run(() => restoreStructure(orgId, 'students', student.id))} className="rounded-md px-2 py-1 text-sm font-semibold text-brand hover:bg-mist">
+            <button
+              type="button"
+              disabled={save.busy}
+              onClick={() => void save.run(() => restoreStructure(orgId, 'students', student.id))}
+              className="rounded-md px-2 py-1 text-sm font-semibold text-brand hover:bg-mist"
+            >
               Restore
             </button>
           ) : (
-            <button type="button" disabled={save.busy} onClick={() => void save.run(() => removeStructure(orgId, 'students', student.id))} className="rounded-md px-2 py-1 text-sm font-semibold text-red-700 hover:bg-red-50">
+            <button
+              type="button"
+              disabled={save.busy}
+              onClick={() => void save.run(() => removeStructure(orgId, 'students', student.id))}
+              className="rounded-md px-2 py-1 text-sm font-semibold text-red-700 hover:bg-red-50"
+            >
               Remove
             </button>
           )}
         </div>
       )}
-      {save.message && <p role="alert" className="text-sm font-semibold text-red-700">{save.message}</p>}
+      {save.message && (
+        <p role="alert" className="text-sm font-semibold text-red-700">
+          {save.message}
+        </p>
+      )}
 
       <section className="space-y-2">
         <h3 className="font-extrabold">Placements</h3>
@@ -132,8 +164,22 @@ function StudentPanel({ orgId, student, canEdit }: { orgId: string; student: Stu
           noun="placement"
           empty={`Not placed in any ${t('period.year', { lower: true })} yet.`}
           cols={[
-            { key: 'sectionId', label: t('group.section'), kind: 'select', required: true, options: names.sections.map((s) => ({ value: s.id, label: `${names.name(s)}, ${names.year(s.yearId)}` })) },
-            { key: 'rollNo', label: t('person.roll_no'), kind: 'text', width: '8rem' },
+            {
+              key: 'sectionId',
+              label: t('group.section'),
+              kind: 'select',
+              required: true,
+              options: names.sections.map((s) => ({
+                value: s.id,
+                label: `${names.name(s)}, ${names.year(s.yearId)}`,
+              })),
+            },
+            {
+              key: 'rollNo',
+              label: t('person.roll_no'),
+              kind: 'text',
+              width: '8rem',
+            },
           ]}
         />
       </section>
@@ -152,33 +198,15 @@ function StudentPanel({ orgId, student, canEdit }: { orgId: string; student: Stu
             { key: 'relation', label: 'Relation', kind: 'text', width: '7rem' },
             { key: 'phone', label: 'Phone', kind: 'text' },
             { key: 'email', label: 'Email', kind: 'text' },
-            { key: 'isPrimary', label: 'First contact', kind: 'checkbox', show: (g) => (g.isPrimary ? 'First contact' : '') },
+            {
+              key: 'isPrimary',
+              label: 'First contact',
+              kind: 'checkbox',
+              show: (g) => (g.isPrimary ? 'First contact' : ''),
+            },
           ]}
         />
       </section>
-    </div>
-  )
-}
-
-/** A panel that slides in from the right over the page; Escape or the backdrop closes it. */
-function Drawer({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [onClose])
-  return (
-    <div className="fixed inset-0 z-40 flex justify-end">
-      <button type="button" aria-label="Close" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-slate-900/30" />
-      <div role="dialog" aria-modal="true" aria-label={title} className={`revu-in relative flex h-full w-full flex-col bg-canvas shadow-lift ${wide ? 'max-w-3xl' : 'max-w-xl'}`}>
-        <div className="flex items-center justify-between gap-3 border-b border-line bg-white px-5 py-3">
-          <h2 className="text-lg font-extrabold">{title}</h2>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-canvas hover:text-ink">
-            <Icon name="close" label="Close" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
-      </div>
     </div>
   )
 }
@@ -192,10 +220,13 @@ const TONE: Record<string, string> = {
 
 function Pill({ s }: { s: Student }) {
   const k = s.removedAt ? 'removed' : s.status
-  return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[k] ?? TONE.removed}`}>{s.removedAt ? 'Removed' : (STATUS[s.status] ?? s.status)}</span>
+  return (
+    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[k] ?? TONE.removed}`}>{s.removedAt ? 'Removed' : (STATUS[s.status] ?? s.status)}</span>
+  )
 }
 
-const tool = 'inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink shadow-card hover:border-brand hover:text-brand disabled:opacity-50'
+const tool =
+  'inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink shadow-card hover:border-brand hover:text-brand disabled:opacity-50'
 const pick = 'rounded-lg border border-line bg-white px-2.5 py-2 text-sm shadow-card focus:border-brand focus:outline-none'
 
 /** Roll numbers 1, 2, 3 in name order, the usual way a register is drawn up. */
@@ -246,8 +277,15 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor || undefined,
   })
-  const everyoneQ = useQuery({ queryKey: ['students', orgId, 'count'], queryFn: ({ signal }) => listStudents(orgId, { limit: '1' }, signal) }).data
-  const unplacedQ = useQuery({ queryKey: ['students', orgId, 'count', 'unplaced', year], queryFn: ({ signal }) => listStudents(orgId, { limit: '1', unplaced: 'true', yearId: year }, signal), enabled: !!year }).data
+  const everyoneQ = useQuery({
+    queryKey: ['students', orgId, 'count'],
+    queryFn: ({ signal }) => listStudents(orgId, { limit: '1' }, signal),
+  }).data
+  const unplacedQ = useQuery({
+    queryKey: ['students', orgId, 'count', 'unplaced', year],
+    queryFn: ({ signal }) => listStudents(orgId, { limit: '1', unplaced: 'true', yearId: year }, signal),
+    enabled: !!year,
+  }).data
   // A page leaves total out when nobody matches.
   const everyone = everyoneQ && (everyoneQ.total ?? 0)
   const unplaced = unplacedQ && (unplacedQ.total ?? 0)
@@ -277,7 +315,10 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
   }
   const ids = [...picked]
   const bulk = (body: Omit<Parameters<typeof bulkStudents>[1], 'ids'>, done: string) =>
-    void run(() => bulkStudents(orgId, { ...body, ids }), (n) => `${n} ${t('person.student', { count: n, lower: true })} ${done}.`).then((ok) => ok && setPicked(new Set()))
+    void run(
+      () => bulkStudents(orgId, { ...body, ids }),
+      (n) => `${n} ${t('person.student', { count: n, lower: true })} ${done}.`,
+    ).then((ok) => ok && setPicked(new Set()))
   const [moveTo, setMoveTo] = useState('')
   const [sure, setSure] = useState(false)
   const toggle = (id: string) =>
@@ -291,7 +332,14 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
 
   const saveRolls = () =>
     void run(
-      () => putRollNumbers(orgId, { sectionId, rolls: list.map((s) => ({ studentId: s.id, rollNo: (rolls?.[s.id] ?? '').trim() })) }),
+      () =>
+        putRollNumbers(orgId, {
+          sectionId,
+          rolls: list.map((s) => ({
+            studentId: s.id,
+            rollNo: (rolls?.[s.id] ?? '').trim(),
+          })),
+        }),
       () => `${t('person.roll_no', { count: 2 })} saved.`,
     ).then((ok) => ok && setRolls(null))
 
@@ -303,18 +351,36 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
     setMsg('')
   }
 
-  const [draft, setDraft] = useState<Draft>({ admissionNo: '', name: '', preferredName: '', dob: '', status: 'active' })
+  const [draft, setDraft] = useState<Draft>({
+    admissionNo: '',
+    name: '',
+    preferredName: '',
+    dob: '',
+    status: 'active',
+  })
   const add = useSave()
   const fields = useStudentFields(orgId)?.fields ?? []
   const [details, setDetails] = useState<Record<string, string>>({})
-  const labels = { admissionNo: t('person.admission_no'), name: 'Name', preferredName: 'Preferred name', dob: 'Date of birth', status: 'Status' }
+  const labels = {
+    admissionNo: t('person.admission_no'),
+    name: 'Name',
+    preferredName: 'Preferred name',
+    dob: 'Date of birth',
+    status: 'Status',
+  }
   const submitNew = async () => {
     const conv = toBody(studentFields, draft)
     if (!conv.ok) return add.setErrors(conv.errors)
     const made = await add.run(() => createStructure(orgId, 'students', { ...conv.body, details }))
     if (made) {
       setDetails({})
-      setDraft({ admissionNo: '', name: '', preferredName: '', dob: '', status: 'active' })
+      setDraft({
+        admissionNo: '',
+        name: '',
+        preferredName: '',
+        dob: '',
+        status: 'active',
+      })
       setDrawer('')
       setOpen(made as Student)
     }
@@ -326,25 +392,37 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
   return (
     <div className="space-y-4 pb-24">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <button type="button" onClick={() => narrow(() => setStatus(''))} className={`rounded-xl border bg-white p-4 text-left shadow-card transition hover:border-brand ${status === '' ? 'border-brand' : 'border-line'}`}>
+        <button
+          type="button"
+          onClick={() => narrow(() => setStatus(''))}
+          className={`rounded-xl border bg-white p-4 text-left shadow-card transition hover:border-brand ${status === '' ? 'border-brand' : 'border-line'}`}
+        >
           <span className="flex items-center gap-2 text-xs font-semibold text-muted">
             <Icon name="people" size={16} className="text-brand" /> All {students}
           </span>
           <span className="mt-1 block text-2xl font-extrabold tabular-nums">{everyone ?? '·'}</span>
         </button>
-        <button type="button" onClick={() => narrow(() => setStatus('unplaced'))} className={`rounded-xl border bg-white p-4 text-left shadow-card transition hover:border-brand ${status === 'unplaced' ? 'border-brand' : 'border-line'}`}>
-          <span className="text-xs font-semibold text-muted">
-            Not placed in {names.year(year) || t('period.year', { lower: true })}
-          </span>
-          <span className={`mt-1 block text-2xl font-extrabold tabular-nums ${unplaced ? 'text-amber-600' : ''}`}>{unplaced ?? '·'}</span>
-        </button>
+        {year && (
+          <button
+            type="button"
+            onClick={() => narrow(() => setStatus('unplaced'))}
+            className={`rounded-xl border bg-white p-4 text-left shadow-card transition hover:border-brand ${status === 'unplaced' ? 'border-brand' : 'border-line'}`}
+          >
+            <span className="text-xs font-semibold text-muted">Not placed in {names.year(year) || t('period.year', { lower: true })}</span>
+            <span className={`mt-1 block text-2xl font-extrabold tabular-nums ${unplaced ? 'text-amber-600' : ''}`}>{unplaced ?? '·'}</span>
+          </button>
+        )}
         <div className="col-span-2 flex flex-wrap items-center justify-end gap-2 sm:col-span-1">
           {canEdit && (
             <>
               <button type="button" className={tool} onClick={() => setDrawer('import')}>
                 <Icon name="upload" size={16} /> Import
               </button>
-              <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white shadow-card hover:bg-brand-600" onClick={() => setDrawer('add')}>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white shadow-card hover:bg-brand-600"
+                onClick={() => setDrawer('add')}
+              >
                 <Icon name="plus" size={16} /> Add
               </button>
             </>
@@ -353,7 +431,12 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
             type="button"
             className={tool}
             disabled={busy || fresh}
-            onClick={() => void run(() => download(orgId, `/v1/students.xlsx?${new URLSearchParams(filters)}`, `${students}.xlsx`), () => 'Downloaded.')}
+            onClick={() =>
+              void run(
+                () => download(orgId, `/v1/students.xlsx?${new URLSearchParams(filters)}`, `${students}.xlsx`),
+                () => 'Downloaded.',
+              )
+            }
           >
             <Icon name="download" size={16} /> Excel
           </button>
@@ -379,7 +462,11 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
           </ol>
           {canEdit && (
             <div className="mt-5 flex flex-wrap gap-2">
-              <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600" onClick={() => setDrawer('import')}>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"
+                onClick={() => setDrawer('import')}
+              >
                 <Icon name="upload" size={16} /> Start importing
               </button>
               <button type="button" className={tool} onClick={() => setDrawer('add')}>
@@ -394,7 +481,12 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
             <label className="relative min-w-56 flex-1">
               <span className="sr-only">Search</span>
               <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
-              <input className={`${pick} w-full pl-9`} value={q} onChange={(e) => narrow(() => setQ(e.target.value))} placeholder={`Search name or ${t('person.admission_no', { lower: true })}`} />
+              <input
+                className={`${pick} w-full pl-9`}
+                value={q}
+                onChange={(e) => narrow(() => setQ(e.target.value))}
+                placeholder={`Search name or ${t('person.admission_no', { lower: true })}`}
+              />
             </label>
             <select aria-label={t('group.level')} className={pick} value={levelId} onChange={(e) => narrow(() => (setLevel(e.target.value), setSection('')))}>
               <option value="">Every {t('group.level', { lower: true })}</option>
@@ -417,11 +509,15 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
               <option value="active">Active</option>
               <option value="left">Left</option>
               <option value="graduated">Completed</option>
-              <option value="unplaced">Not placed in {names.year(year)}</option>
+              {year && <option value="unplaced">Not placed in {names.year(year)}</option>}
               <option value="removed">Removed</option>
             </select>
             {filtered && (
-              <button type="button" className="rounded-lg px-2 py-2 text-sm font-semibold text-muted hover:text-brand" onClick={() => narrow(() => (setQ(''), setLevel(''), setSection(''), setStatus('')))}>
+              <button
+                type="button"
+                className="rounded-lg px-2 py-2 text-sm font-semibold text-muted hover:text-brand"
+                onClick={() => narrow(() => (setQ(''), setLevel(''), setSection(''), setStatus('')))}
+              >
                 Clear
               </button>
             )}
@@ -449,7 +545,11 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
                     </button>
                   </>
                 ) : (
-                  <button type="button" className={tool} onClick={() => setRolls(Object.fromEntries(list.map((s) => [s.id, s.placement?.sectionId === sectionId ? (s.placement.rollNo ?? '') : ''])))}>
+                  <button
+                    type="button"
+                    className={tool}
+                    onClick={() => setRolls(Object.fromEntries(list.map((s) => [s.id, s.placement?.sectionId === sectionId ? (s.placement.rollNo ?? '') : ''])))}
+                  >
                     Edit {t('person.roll_no', { count: 2, lower: true })}
                   </button>
                 )}
@@ -469,15 +569,35 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
                 <tr>
                   {canEdit && (
                     <th scope="col" className="w-10 px-3 py-2.5">
-                      <input type="checkbox" aria-label="Choose all shown" className="accent-brand" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(list.map((s) => s.id)))} />
+                      <input
+                        type="checkbox"
+                        aria-label="Choose all shown"
+                        className="accent-brand"
+                        checked={allPicked}
+                        onChange={() => setPicked(allPicked ? new Set() : new Set(list.map((s) => s.id)))}
+                      />
                     </th>
                   )}
-                  <th scope="col" className="w-20 px-3 py-2.5 font-bold">{t('person.roll_no')}</th>
-                  <th scope="col" className="px-3 py-2.5 font-bold">Name</th>
-                  <th scope="col" className="px-3 py-2.5 font-bold">{t('group.section')}</th>
-                  <th scope="col" className="px-3 py-2.5 font-bold">{t('person.guardian')}</th>
-                  {showFamily && <th scope="col" className="px-3 py-2.5 font-bold">Family sign-in</th>}
-                  <th scope="col" className="px-3 py-2.5 font-bold">Status</th>
+                  <th scope="col" className="w-20 px-3 py-2.5 font-bold">
+                    {t('person.roll_no')}
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">
+                    Name
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">
+                    {t('group.section')}
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">
+                    {t('person.guardian')}
+                  </th>
+                  {showFamily && (
+                    <th scope="col" className="px-3 py-2.5 font-bold">
+                      Family sign-in
+                    </th>
+                  )}
+                  <th scope="col" className="px-3 py-2.5 font-bold">
+                    Status
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -532,7 +652,12 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
             </table>
             {pages.hasNextPage && (
               <div className="border-t border-line p-2 text-center">
-                <button type="button" disabled={pages.isFetchingNextPage} onClick={() => void pages.fetchNextPage()} className="rounded-md px-3 py-1.5 text-sm font-semibold text-brand hover:bg-mist">
+                <button
+                  type="button"
+                  disabled={pages.isFetchingNextPage}
+                  onClick={() => void pages.fetchNextPage()}
+                  className="rounded-md px-3 py-1.5 text-sm font-semibold text-brand hover:bg-mist"
+                >
                   {pages.isFetchingNextPage ? 'Loading' : 'Show more'}
                 </button>
               </div>
@@ -545,7 +670,12 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
         <div className="revu-in fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lift">
           <span className="font-bold">{picked.size} chosen</span>
           <span className="mx-1 h-5 w-px bg-white/20" />
-          <select aria-label={`Move to a ${t('group.section', { lower: true })}`} className="rounded-lg bg-white/10 px-2 py-1.5 text-white" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+          <select
+            aria-label={`Move to a ${t('group.section', { lower: true })}`}
+            className="rounded-lg bg-white/10 px-2 py-1.5 text-white"
+            value={moveTo}
+            onChange={(e) => setMoveTo(e.target.value)}
+          >
             <option value="" className="text-ink">
               Move to
             </option>
@@ -555,13 +685,28 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
               </option>
             ))}
           </select>
-          <button type="button" disabled={!moveTo || busy} className="rounded-lg bg-white px-3 py-1.5 font-semibold text-ink disabled:opacity-40" onClick={() => bulk({ action: 'move', sectionId: moveTo }, 'moved')}>
+          <button
+            type="button"
+            disabled={!moveTo || busy}
+            className="rounded-lg bg-white px-3 py-1.5 font-semibold text-ink disabled:opacity-40"
+            onClick={() => bulk({ action: 'move', sectionId: moveTo }, 'moved')}
+          >
             Move
           </button>
-          <button type="button" disabled={busy} className="rounded-lg px-2.5 py-1.5 font-semibold hover:bg-white/10" onClick={() => bulk({ action: 'status', status: 'left' }, 'marked left')}>
+          <button
+            type="button"
+            disabled={busy}
+            className="rounded-lg px-2.5 py-1.5 font-semibold hover:bg-white/10"
+            onClick={() => bulk({ action: 'status', status: 'left' }, 'marked left')}
+          >
             Mark left
           </button>
-          <button type="button" disabled={busy} className="rounded-lg px-2.5 py-1.5 font-semibold hover:bg-white/10" onClick={() => bulk({ action: 'status', status: 'active' }, 'marked active')}>
+          <button
+            type="button"
+            disabled={busy}
+            className="rounded-lg px-2.5 py-1.5 font-semibold hover:bg-white/10"
+            onClick={() => bulk({ action: 'status', status: 'active' }, 'marked active')}
+          >
             Mark active
           </button>
           {status === 'removed' ? (
@@ -591,19 +736,43 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
         </Drawer>
       )}
       {drawer === 'add' && (
-        <Drawer title={`Add a ${t('person.student', { lower: true })}`} onClose={closeDrawer}>
-          <div className="space-y-4">
+        <Dialog
+          title={`Add a ${t('person.student', { lower: true })}`}
+          hint={`Only ${t('person.admission_no', { lower: true })} and name are needed. Next you can place them in a ${t('group.section', { lower: true })} and add their contacts.`}
+          onClose={closeDrawer}
+          footer={
+            <>
+              {add.message && (
+                <p role="alert" className="mr-auto text-sm font-semibold text-red-700">
+                  {add.message}
+                </p>
+              )}
+              <button type="button" onClick={closeDrawer} className="rounded-lg px-4 py-2 text-sm font-semibold text-muted hover:bg-white hover:text-ink">
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={add.busy}
+                onClick={() => void submitNew()}
+                className="rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white shadow-card hover:bg-brand-600 disabled:opacity-50"
+              >
+                {add.busy ? 'Adding' : `Add ${t('person.student', { lower: true })}`}
+              </button>
+            </>
+          }
+        >
+          <form
+            className="space-y-6"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void submitNew()
+            }}
+          >
             <StudentForm fields={labels} draft={draft} setDraft={setDraft} errors={add.errors} />
             <DetailFields fields={fields} details={details} onChange={setDetails} errors={add.errors} />
-            <div className="flex items-center gap-3">
-              <button type="button" disabled={add.busy} onClick={() => void submitNew()} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600">
-                Add
-              </button>
-              {add.message && <p role="alert" className="text-sm font-semibold text-red-700">{add.message}</p>}
-            </div>
-            <p className="text-xs text-muted">Next you can place them in a {t('group.section', { lower: true })} and add their contacts.</p>
-          </div>
-        </Drawer>
+            <button type="submit" hidden />
+          </form>
+        </Dialog>
       )}
       {current && (
         <Drawer title={current.name} onClose={closeStudent} wide>

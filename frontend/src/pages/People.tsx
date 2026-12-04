@@ -10,6 +10,7 @@ import { Invitations } from './people/Invitations'
 import { Promotion } from './people/Promotion'
 import { FamilyAccounts } from './people/FamilyAccounts'
 import { FieldSettings } from './people/StudentFields'
+import { StaffList } from './people/StaffList'
 import { Students } from './people/Students'
 
 type Tab = 'students' | 'staff' | 'members' | 'promotion' | 'fields' | 'family'
@@ -66,22 +67,7 @@ export function People() {
         {tab === 'fields' && canEdit && <FieldSettings orgId={orgId} />}
         {tab === 'family' && canEdit && <FamilyAccounts orgId={orgId} />}
         {tab === 'students' && <Students key={find} orgId={orgId} canEdit={canEdit} find={find} />}
-        {tab === 'staff' && (
-          <EditableList
-            orgId={orgId}
-            path="staff"
-            canEdit={canEdit}
-            noun="staff member"
-            empty="No staff yet."
-            cols={[
-              { key: 'name', label: 'Name', kind: 'text', required: true, width: '24%' },
-              { key: 'designation', label: 'Designation', kind: 'text' },
-              { key: 'email', label: 'Email', kind: 'text' },
-              { key: 'phone', label: 'Phone', kind: 'text' },
-              { key: 'employeeNo', label: 'Employee number', kind: 'text', width: '9rem' },
-            ]}
-          />
-        )}
+        {tab === 'staff' && <StaffList orgId={orgId} canEdit={canEdit} />}
         {tab === 'members' && (
           <div className="space-y-3">
             <p className="max-w-2xl text-sm text-muted">

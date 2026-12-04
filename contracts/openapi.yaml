@@ -909,6 +909,97 @@ paths:
                 $ref: "#/components/schemas/Staff"
         default:
           $ref: "#/components/responses/Problem"
+  /v1/staff.xlsx:
+    get:
+      operationId: exportStaff
+      summary: Everyone on the staff as a workbook (administrators).
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/IncludeRemoved"
+      responses:
+        "200":
+          description: The spreadsheet.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/staff/facts:
+    get:
+      operationId: listStaffFacts
+      summary: For each staff member, whether they sign in and how many teaching assignments they have (administrators).
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      responses:
+        "200":
+          description: One entry per staff member.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StaffFact"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/staff/import:
+    post:
+      operationId: importStaff
+      summary: Check a CSV or Excel staff list, or with apply=true write it. Rows match by employee number, then email, then a name only one person has.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  x-go-type: string
+                  description: .csv or .xlsx, first row headings.
+                apply:
+                  type: string
+                  enum: ["true"]
+                  description: Write the rows; without it nothing changes.
+      responses:
+        "200":
+          description: What the file does, or did.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffImport"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/staff/bulk:
+    post:
+      operationId: bulkStaff
+      summary: Remove or restore many staff at once (administrators). Someone who still teaches is not removed.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffBulk"
+      responses:
+        "200":
+          description: How many changed, and how many were left as they were.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Changed"
+        default:
+          $ref: "#/components/responses/Problem"
   /v1/staff/{id}:
     put:
       operationId: updateStaff
@@ -5842,6 +5933,75 @@ components:
       properties:
         changed:
           type: integer
+        skipped:
+          type: integer
+          description: Chosen but left as they were.
+    StaffBulk:
+      type: object
+      required: [ids, action]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 2000
+          items:
+            type: string
+            format: uuid
+        action:
+          type: string
+          enum: [remove, restore]
+    StaffFact:
+      type: object
+      required: [staffId, signsIn, teaches]
+      properties:
+        staffId:
+          type: string
+          format: uuid
+        signsIn:
+          type: boolean
+        teaches:
+          type: integer
+    StaffImportProblem:
+      type: object
+      required: [row, name, reasons]
+      properties:
+        row:
+          type: integer
+        name:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+    StaffImport:
+      type: object
+      required: [rows, create, update, unchanged, rejected, columns, unknownColumns, problems]
+      properties:
+        rows:
+          type: integer
+        create:
+          type: integer
+        update:
+          type: integer
+        unchanged:
+          type: integer
+        rejected:
+          type: integer
+        columns:
+          type: array
+          items:
+            type: string
+        unknownColumns:
+          type: array
+          items:
+            type: string
+        problems:
+          type: array
+          description: The first 200 rows that cannot be imported.
+          items:
+            $ref: "#/components/schemas/StaffImportProblem"
+        applied:
+          type: boolean
     StudentPage:
       type: object
       required: [items]
