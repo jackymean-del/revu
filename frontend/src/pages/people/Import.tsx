@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { applyImport, download, listImportJobs, previewImport, saveBlob, type ImportJob, type ImportPreview } from '../../api/client'
 import { ApiError } from '../../api/problem'
 import { useT } from '../../lib/terminology/terms-context'
+import { useStudentFields } from './fields'
 import { useSectionNames } from './sections'
 
 const box = 'rounded-xl border border-line bg-white p-5'
@@ -23,6 +24,7 @@ export function Import({ orgId, canEdit, onDone }: { orgId: string; canEdit: boo
   const t = useT()
   const qc = useQueryClient()
   const names = useSectionNames(orgId)
+  const own = (useStudentFields(orgId)?.fields ?? []).filter((f) => !f.hidden)
   const [file, setFile] = useState<File | null>(null)
   const [sectionId, setSection] = useState('')
   const [preview, setPreview] = useState<ImportPreview | null>(null)
@@ -46,8 +48,9 @@ export function Import({ orgId, canEdit, onDone }: { orgId: string; canEdit: boo
   }
 
   const template = () => {
-    const head = [t('person.admission_no'), 'Name', 'Date of birth', t('group.section'), t('person.roll_no'), `${t('person.guardian')} name`, 'Phone', 'Email']
-    saveBlob(new Blob(['﻿' + head.join(',') + '\n'], { type: 'text/csv' }), 'class-list-template.csv')
+    const head = [t('person.admission_no'), 'Name', 'Date of birth', t('group.section'), t('person.roll_no'), `${t('person.guardian')} name`, 'Phone', 'Email', ...own.map((f) => f.label)]
+    const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+    saveBlob(new Blob(['﻿' + head.map(cell).join(',') + '\n'], { type: 'text/csv' }), 'class-list-template.csv')
   }
 
   const reset = () => {
@@ -74,7 +77,7 @@ export function Import({ orgId, canEdit, onDone }: { orgId: string; canEdit: boo
         <section className={`${box} space-y-4`}>
           <p className="text-sm text-muted">
             A .csv or .xlsx file with headings in the first row. {t('person.admission_no')} and name are needed; date of birth, {t('group.section', { lower: true })},{' '}
-            {t('person.roll_no', { lower: true })} and a contact are optional. Rows are matched by {t('person.admission_no', { lower: true })}, so importing again updates instead
+            {t('person.roll_no', { lower: true })}, a contact{own.length > 0 ? ' and your own fields' : ''} are optional. Rows are matched by {t('person.admission_no', { lower: true })}, so importing again updates instead
             of adding twice.
           </p>
           <button type="button" className={quiet} onClick={template}>

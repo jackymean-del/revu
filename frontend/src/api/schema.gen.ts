@@ -866,6 +866,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/students.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The students that match the filters as a workbook, with every field shown to the viewer. */
+        get: operations["exportStudents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move, mark, remove or restore many students at once (administrators). */
+        post: operations["bulkStudents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/students/roll-numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the roll numbers of a section's students in one go. */
+        put: operations["putRollNumbers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/students/import": {
         parameters: {
             query?: never;
@@ -3172,6 +3223,12 @@ export interface components {
             rollNo?: string;
         };
         Student: {
+            /** @description The first contact's name. */
+            guardianName?: string;
+            /** @description The first contact's phone. */
+            guardianPhone?: string;
+            /** @description The family's sign-in name, once issued; administrators only. */
+            familyUsername?: string;
             /** Format: uuid */
             id: string;
             admissionNo: string;
@@ -3280,10 +3337,39 @@ export interface components {
             yearId: string;
             rollNo?: string;
         };
+        StudentBulk: {
+            ids: string[];
+            /** @enum {string} */
+            action: "move" | "status" | "remove" | "restore";
+            /**
+             * Format: uuid
+             * @description Where to move them, for move.
+             */
+            sectionId?: string;
+            /**
+             * @description For status.
+             * @enum {string}
+             */
+            status?: "active" | "left" | "graduated";
+        };
+        RollNumbers: {
+            /** Format: uuid */
+            sectionId: string;
+            rolls: {
+                /** Format: uuid */
+                studentId: string;
+                rollNo: string;
+            }[];
+        };
+        Changed: {
+            changed: number;
+        };
         StudentPage: {
             items: components["schemas"]["Student"][];
             /** @description Absent on the last page. */
             nextCursor?: string;
+            /** @description How many match in all; on the first page only. */
+            total?: number;
         };
         ImportProblem: {
             /** @description Row number in the file, counting the heading row as 1. */
@@ -7056,6 +7142,12 @@ export interface operations {
                 q?: string;
                 /** @description Only students placed in this section. */
                 sectionId?: string;
+                /** @description Only students placed in this class (in yearId, when given). */
+                levelId?: string;
+                yearId?: string;
+                /** @description true for only those not placed in yearId. */
+                unplaced?: "true";
+                status?: "active" | "left" | "graduated" | "removed";
                 /** @description The nextCursor of the previous page. */
                 cursor?: string;
                 limit?: number;
@@ -7482,6 +7574,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Student"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportStudents: {
+        parameters: {
+            query?: {
+                /** @description Also list removed items, so they can be restored. */
+                includeRemoved?: components["parameters"]["IncludeRemoved"];
+                q?: string;
+                sectionId?: string;
+                /** @description Only students placed in this class (in yearId, when given). */
+                levelId?: string;
+                yearId?: string;
+                /** @description true for only those not placed in yearId. */
+                unplaced?: "true";
+                status?: "active" | "left" | "graduated" | "removed";
+            };
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The spreadsheet. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    bulkStudents: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentBulk"];
+            };
+        };
+        responses: {
+            /** @description How many changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Changed"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putRollNumbers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollNumbers"];
+            };
+        };
+        responses: {
+            /** @description How many changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Changed"];
                 };
             };
             default: components["responses"]["Problem"];

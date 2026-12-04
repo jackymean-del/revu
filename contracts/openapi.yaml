@@ -1188,6 +1188,28 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: levelId
+          in: query
+          description: Only students placed in this class (in yearId, when given).
+          schema:
+            type: string
+            format: uuid
+        - name: yearId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: unplaced
+          in: query
+          description: true for only those not placed in yearId.
+          schema:
+            type: string
+            enum: ["true"]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, left, graduated, removed]
         - name: cursor
           in: query
           description: The nextCursor of the previous page.
@@ -1526,6 +1548,99 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Student"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/students.xlsx:
+    get:
+      operationId: exportStudents
+      summary: The students that match the filters as a workbook, with every field shown to the viewer.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/IncludeRemoved"
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: sectionId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: levelId
+          in: query
+          description: Only students placed in this class (in yearId, when given).
+          schema:
+            type: string
+            format: uuid
+        - name: yearId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: unplaced
+          in: query
+          description: true for only those not placed in yearId.
+          schema:
+            type: string
+            enum: ["true"]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, left, graduated, removed]
+      responses:
+        "200":
+          description: The spreadsheet.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/students/bulk:
+    post:
+      operationId: bulkStudents
+      summary: Move, mark, remove or restore many students at once (administrators).
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentBulk"
+      responses:
+        "200":
+          description: How many changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Changed"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/students/roll-numbers:
+    put:
+      operationId: putRollNumbers
+      summary: Set the roll numbers of a section's students in one go.
+      tags: [people]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RollNumbers"
+      responses:
+        "200":
+          description: How many changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Changed"
         default:
           $ref: "#/components/responses/Problem"
   /v1/students/import:
@@ -5469,6 +5584,15 @@ components:
       type: object
       required: [id, admissionNo, name, status]
       properties:
+        guardianName:
+          type: string
+          description: The first contact's name.
+        guardianPhone:
+          type: string
+          description: The first contact's phone.
+        familyUsername:
+          type: string
+          description: The family's sign-in name, once issued; administrators only.
         id:
           type: string
           format: uuid
@@ -5669,6 +5793,55 @@ components:
           format: uuid
         rollNo:
           type: string
+    StudentBulk:
+      type: object
+      required: [ids, action]
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 2000
+          items:
+            type: string
+            format: uuid
+        action:
+          type: string
+          enum: [move, status, remove, restore]
+        sectionId:
+          type: string
+          format: uuid
+          description: Where to move them, for move.
+        status:
+          type: string
+          enum: [active, left, graduated]
+          description: For status.
+    RollNumbers:
+      type: object
+      required: [sectionId, rolls]
+      properties:
+        sectionId:
+          type: string
+          format: uuid
+        rolls:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            required: [studentId, rollNo]
+            properties:
+              studentId:
+                type: string
+                format: uuid
+              rollNo:
+                type: string
+                maxLength: 20
+    Changed:
+      type: object
+      required: [changed]
+      properties:
+        changed:
+          type: integer
     StudentPage:
       type: object
       required: [items]
@@ -5680,6 +5853,9 @@ components:
         nextCursor:
           type: string
           description: Absent on the last page.
+        total:
+          type: integer
+          description: How many match in all; on the first page only.
     ImportProblem:
       type: object
       required: [row, reasons]

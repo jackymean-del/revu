@@ -35,6 +35,9 @@ func Routes(g fiber.Router, o Options) {
 	g.Post("/invitations", inv.create)
 	g.Delete("/invitations/:id", inv.revoke)
 	g.Get("/students", listStudents)
+	g.Get("/students.xlsx", exportStudents)
+	g.Post("/students/bulk", bulkStudents)
+	g.Put("/students/roll-numbers", putRollNumbers)
 	fam := family{sender: o.Sender, appURL: o.AppURL}
 	g.Get("/family-accounts", fam.list)
 	g.Post("/family-accounts/issue", fam.issue)

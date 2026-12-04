@@ -6,14 +6,13 @@ import { listStructure, type Branch, type Staff } from '../api/client'
 import { EditableList } from '../components/EditableList'
 import { useOrg } from '../lib/org-context'
 import { useT } from '../lib/terminology/terms-context'
-import { Import } from './people/Import'
 import { Invitations } from './people/Invitations'
 import { Promotion } from './people/Promotion'
 import { FamilyAccounts } from './people/FamilyAccounts'
 import { FieldSettings } from './people/StudentFields'
 import { Students } from './people/Students'
 
-type Tab = 'students' | 'staff' | 'members' | 'import' | 'promotion' | 'fields' | 'family'
+type Tab = 'students' | 'staff' | 'members' | 'promotion' | 'fields' | 'family'
 
 /** People: students and their contacts, staff, who can sign in, imports and the year-end preview. */
 export function People() {
@@ -35,7 +34,6 @@ export function People() {
     { id: 'students', label: t('person.student', { count: 2 }) },
     { id: 'staff', label: 'Staff' },
     { id: 'members', label: 'Who can sign in' },
-    { id: 'import', label: 'Import a class list' },
     { id: 'promotion', label: 'Year end' },
     ...(canEdit ? [{ id: 'fields' as const, label: `${t('person.student')} fields` }, { id: 'family' as const, label: 'Family sign-in' }] : []),
   ]
@@ -114,7 +112,6 @@ export function People() {
             )}
           </div>
         )}
-        {tab === 'import' && <Import orgId={orgId} canEdit={canEdit} onDone={() => setTab('students')} />}
         {tab === 'promotion' && <Promotion orgId={orgId} canEdit={canEdit} />}
       </div>
     </div>

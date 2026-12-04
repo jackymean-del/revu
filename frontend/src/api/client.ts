@@ -107,6 +107,8 @@ export const getStudentFields = (orgId: string, signal?: AbortSignal) => call<St
 export const putStudentFields = (orgId: string, body: StudentFieldSettings) => call<StudentFieldSettings>('/v1/student-fields', { orgId, method: 'PUT', body })
 export const listStudents = (orgId: string, params: Record<string, string>, signal?: AbortSignal) =>
   call<StudentPage>(`/v1/students?${new URLSearchParams(params)}`, { orgId, signal })
+export const bulkStudents = (orgId: string, body: components['schemas']['StudentBulk']) => call<{ changed: number }>('/v1/students/bulk', { orgId, method: 'POST', body })
+export const putRollNumbers = (orgId: string, body: components['schemas']['RollNumbers']) => call<{ changed: number }>('/v1/students/roll-numbers', { orgId, method: 'PUT', body })
 
 /** Checks a class list; nothing changes until the import is applied. */
 export async function previewImport(orgId: string, file: File, sectionId: string): Promise<ImportPreview> {

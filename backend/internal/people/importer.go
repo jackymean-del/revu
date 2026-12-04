@@ -68,7 +68,9 @@ type importRow struct {
 	GuardianRelation string `json:"guardianRelation,omitempty"`
 	GuardianPhone    string `json:"guardianPhone,omitempty"`
 	GuardianEmail    string `json:"guardianEmail,omitempty"`
-	Action           string `json:"action"` // create, update or unchanged at preview time
+	// Details are the institution's own student fields, by key.
+	Details map[string]string `json:"details,omitempty"`
+	Action  string            `json:"action"` // create, update or unchanged at preview time
 }
 
 var dateLayouts = []string{"2006-01-02", "02-01-2006", "02/01/2006", "2/1/2006", "02.01.2006", "2-1-2006", "01-02-06", "2006/01/02"}
@@ -175,6 +177,23 @@ func previewImport(c fiber.Ctx) error {
 		accepts[tables.Norm(words("group.section", n))] = "section"
 		accepts[tables.Norm(words("person.roll_no", n))] = "rollNo"
 		accepts[tables.Norm(words("person.guardian", n))] = "guardianName"
+	}
+
+	settings, err := loadFields(ctx, tx)
+	if err != nil {
+		return err
+	}
+	own := map[string]Field{}
+	for _, f := range settings.Fields {
+		if f.Hidden {
+			continue
+		}
+		own[f.Key] = f
+		for _, h := range []string{f.Label, f.Key} {
+			if _, taken := accepts[tables.Norm(h)]; !taken {
+				accepts[tables.Norm(h)] = "detail:" + f.Key
+			}
+		}
 	}
 
 	if len(table) == 0 {
@@ -301,6 +320,24 @@ func previewImport(c fiber.Ctx) error {
 		if row.GuardianEmail != "" && !emailShape.MatchString(row.GuardianEmail) {
 			why = append(why, fmt.Sprintf("email %q is not an email address", row.GuardianEmail))
 		}
+		for field := range col {
+			key, ok := strings.CutPrefix(field, "detail:")
+			if !ok {
+				continue
+			}
+			v := cell(r, field)
+			if v == "" {
+				continue
+			}
+			if got, bad := ownValue(own[key], v); bad != "" {
+				why = append(why, bad)
+			} else {
+				if row.Details == nil {
+					row.Details = map[string]string{}
+				}
+				row.Details[key] = got
+			}
+		}
 		if len(why) > 0 {
 			rejected = append(rejected, api.ImportProblem{Row: rowNo, AdmissionNo: row.AdmissionNo, Name: row.Name, Reasons: why})
 			continue
@@ -321,6 +358,11 @@ func previewImport(c fiber.Ctx) error {
 	var understood []string
 	for _, f := range fieldOrder {
 		if i, ok := col[f]; ok {
+			understood = append(understood, strings.TrimSpace(table[0][i]))
+		}
+	}
+	for _, f := range settings.Fields {
+		if i, ok := col["detail:"+f.Key]; ok {
 			understood = append(understood, strings.TrimSpace(table[0][i]))
 		}
 	}
@@ -389,14 +431,17 @@ func allowedFor(c fiber.Ctx, tx pgx.Tx, rows []importRow) error {
 // students already here, and returns the counts.
 func classify(ctx context.Context, tx pgx.Tx, rows []importRow) (map[string]int, error) {
 	counts := map[string]int{"create": 0, "update": 0, "unchanged": 0}
-	type current struct{ name, preferred, dob, section, contacts string }
+	type current struct {
+		name, preferred, dob, section, contacts string
+		details                                 map[string]string
+	}
 	existing := map[string]current{}
 	dbRows, err := tx.Query(ctx, `
 		SELECT lower(s.admission_no), s.name, coalesce(s.preferred_name, ''), coalesce(s.dob::text, ''),
 		       coalesce((SELECT string_agg(e.section_id::text || '|' || coalesce(e.roll_no, ''), ',') FROM enrolments e
 		                  WHERE e.student_id = s.id AND e.deleted_at IS NULL), ''),
 		       coalesce((SELECT string_agg(lower(g.name), '|') FROM guardians g
-		                  WHERE g.student_id = s.id AND g.deleted_at IS NULL), '')
+		                  WHERE g.student_id = s.id AND g.deleted_at IS NULL), ''), s.details
 		  FROM students s WHERE s.deleted_at IS NULL`)
 	if err != nil {
 		return nil, err
@@ -404,7 +449,7 @@ func classify(ctx context.Context, tx pgx.Tx, rows []importRow) (map[string]int,
 	for dbRows.Next() {
 		var adm, placements string
 		var cur current
-		if err := dbRows.Scan(&adm, &cur.name, &cur.preferred, &cur.dob, &placements, &cur.contacts); err != nil {
+		if err := dbRows.Scan(&adm, &cur.name, &cur.preferred, &cur.dob, &placements, &cur.contacts, &cur.details); err != nil {
 			dbRows.Close()
 			return nil, err
 		}
@@ -423,7 +468,7 @@ func classify(ctx context.Context, tx pgx.Tx, rows []importRow) (map[string]int,
 			r.Action = "create"
 		case cur.name != r.Name || (r.PreferredName != "" && cur.preferred != r.PreferredName) || (r.Dob != "" && cur.dob != r.Dob) ||
 			(r.SectionID != "" && !strings.Contains(cur.section, r.SectionID+"|"+r.RollNo) && !(r.RollNo == "" && strings.Contains(cur.section, r.SectionID+"|"))) ||
-			(r.GuardianName != "" && !containsName(cur.contacts, r.GuardianName)):
+			(r.GuardianName != "" && !containsName(cur.contacts, r.GuardianName)) || detailsDiffer(cur.details, r.Details):
 			r.Action = "update"
 		default:
 			r.Action = "unchanged"
@@ -448,14 +493,15 @@ func containsName(list, name string) bool {
 // many placements or contacts it wrote.
 const applyRow = `
 WITH s AS (
-  INSERT INTO students (org_id, admission_no, name, preferred_name, dob)
-  VALUES ($1, $2, $3, $4, $5::date)
+  INSERT INTO students (org_id, admission_no, name, preferred_name, dob, details)
+  VALUES ($1, $2, $3, $4, $5::date, coalesce($12::jsonb, '{}'))
   ON CONFLICT (org_id, admission_no) WHERE deleted_at IS NULL
   DO UPDATE SET name = EXCLUDED.name,
                 preferred_name = coalesce(EXCLUDED.preferred_name, students.preferred_name),
-                dob = coalesce(EXCLUDED.dob, students.dob)
-   WHERE (students.name, students.preferred_name, students.dob)
-         IS DISTINCT FROM (EXCLUDED.name, coalesce(EXCLUDED.preferred_name, students.preferred_name), coalesce(EXCLUDED.dob, students.dob))
+                dob = coalesce(EXCLUDED.dob, students.dob),
+                details = students.details || EXCLUDED.details
+   WHERE (students.name, students.preferred_name, students.dob, students.details)
+         IS DISTINCT FROM (EXCLUDED.name, coalesce(EXCLUDED.preferred_name, students.preferred_name), coalesce(EXCLUDED.dob, students.dob), students.details || EXCLUDED.details)
   RETURNING id, (xmax = 0) AS created
 ), ids AS (
   SELECT id FROM s
@@ -533,7 +579,7 @@ func applyImport(c fiber.Ctx) error {
 	for _, r := range rows {
 		batch.Queue(applyRow, me.OrgID, r.AdmissionNo, r.Name, nullIfEmpty(r.PreferredName), nullIfEmpty(r.Dob),
 			nullIfEmpty(r.SectionID), nullIfEmpty(r.RollNo), nullIfEmpty(r.GuardianName), nullIfEmpty(r.GuardianRelation),
-			nullIfEmpty(r.GuardianPhone), nullIfEmpty(r.GuardianEmail))
+			nullIfEmpty(r.GuardianPhone), nullIfEmpty(r.GuardianEmail), detailsJSON(r.Details))
 	}
 	created, updated, unchanged := 0, 0, 0
 	results := tx.SendBatch(ctx, batch)
@@ -636,4 +682,56 @@ func listImportJobs(c fiber.Ctx) error {
 		return err
 	}
 	return c.JSON(nonNil(jobs))
+}
+
+// ownValue checks a value for one of the institution's own fields and
+// returns it as kept: a choice in the spelling of its option, a date as
+// 2014-06-21. A problem comes back in words for the preview.
+func ownValue(f Field, v string) (string, string) {
+	if len([]rune(v)) > 500 {
+		return "", fmt.Sprintf("%s is longer than 500 characters", strings.ToLower(f.Label))
+	}
+	switch f.Type {
+	case "choice":
+		for _, o := range f.Options {
+			if strings.EqualFold(strings.TrimSpace(o), v) {
+				return o, ""
+			}
+		}
+		return "", fmt.Sprintf("%s %q is not one of %s", strings.ToLower(f.Label), v, strings.Join(f.Options, ", "))
+	case "date":
+		for _, l := range dateLayouts {
+			if d, err := time.Parse(l, v); err == nil {
+				return d.Format(time.DateOnly), ""
+			}
+		}
+		return "", fmt.Sprintf("%s %q is not a date (use 2014-06-21 or 21-06-2014)", strings.ToLower(f.Label), v)
+	case "email":
+		if !emailShape.MatchString(v) {
+			return "", fmt.Sprintf("%s %q is not an email address", strings.ToLower(f.Label), v)
+		}
+	case "phone":
+		if !phoneShape.MatchString(v) {
+			return "", fmt.Sprintf("%s %q is not a phone number", strings.ToLower(f.Label), v)
+		}
+	}
+	return v, ""
+}
+
+// detailsDiffer says whether a row would change any of the fields it gives.
+func detailsDiffer(have, give map[string]string) bool {
+	for k, v := range give {
+		if have[k] != v {
+			return true
+		}
+	}
+	return false
+}
+
+func detailsJSON(d map[string]string) any {
+	if len(d) == 0 {
+		return nil
+	}
+	b, _ := json.Marshal(d)
+	return string(b)
 }

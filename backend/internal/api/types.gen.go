@@ -2262,6 +2262,51 @@ func (e StudentStatus) Valid() bool {
 	}
 }
 
+// Defines values for StudentBulkAction.
+const (
+	Move    StudentBulkAction = "move"
+	Remove  StudentBulkAction = "remove"
+	Restore StudentBulkAction = "restore"
+	Status  StudentBulkAction = "status"
+)
+
+// Valid indicates whether the value is a known member of the StudentBulkAction enum.
+func (e StudentBulkAction) Valid() bool {
+	switch e {
+	case Move:
+		return true
+	case Remove:
+		return true
+	case Restore:
+		return true
+	case Status:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StudentBulkStatus.
+const (
+	StudentBulkStatusActive    StudentBulkStatus = "active"
+	StudentBulkStatusGraduated StudentBulkStatus = "graduated"
+	StudentBulkStatusLeft      StudentBulkStatus = "left"
+)
+
+// Valid indicates whether the value is a known member of the StudentBulkStatus enum.
+func (e StudentBulkStatus) Valid() bool {
+	switch e {
+	case StudentBulkStatusActive:
+		return true
+	case StudentBulkStatusGraduated:
+		return true
+	case StudentBulkStatusLeft:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StudentFieldArea.
 const (
 	StudentFieldAreaContact  StudentFieldArea = "contact"
@@ -2538,6 +2583,84 @@ func (e WaitingKind) Valid() bool {
 	case SetReturned:
 		return true
 	case SetToApprove:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListStudentsParamsUnplaced.
+const (
+	ListStudentsParamsUnplacedTrue ListStudentsParamsUnplaced = "true"
+)
+
+// Valid indicates whether the value is a known member of the ListStudentsParamsUnplaced enum.
+func (e ListStudentsParamsUnplaced) Valid() bool {
+	switch e {
+	case ListStudentsParamsUnplacedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListStudentsParamsStatus.
+const (
+	ListStudentsParamsStatusActive    ListStudentsParamsStatus = "active"
+	ListStudentsParamsStatusGraduated ListStudentsParamsStatus = "graduated"
+	ListStudentsParamsStatusLeft      ListStudentsParamsStatus = "left"
+	ListStudentsParamsStatusRemoved   ListStudentsParamsStatus = "removed"
+)
+
+// Valid indicates whether the value is a known member of the ListStudentsParamsStatus enum.
+func (e ListStudentsParamsStatus) Valid() bool {
+	switch e {
+	case ListStudentsParamsStatusActive:
+		return true
+	case ListStudentsParamsStatusGraduated:
+		return true
+	case ListStudentsParamsStatusLeft:
+		return true
+	case ListStudentsParamsStatusRemoved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportStudentsParamsUnplaced.
+const (
+	ExportStudentsParamsUnplacedTrue ExportStudentsParamsUnplaced = "true"
+)
+
+// Valid indicates whether the value is a known member of the ExportStudentsParamsUnplaced enum.
+func (e ExportStudentsParamsUnplaced) Valid() bool {
+	switch e {
+	case ExportStudentsParamsUnplacedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportStudentsParamsStatus.
+const (
+	ExportStudentsParamsStatusActive    ExportStudentsParamsStatus = "active"
+	ExportStudentsParamsStatusGraduated ExportStudentsParamsStatus = "graduated"
+	ExportStudentsParamsStatusLeft      ExportStudentsParamsStatus = "left"
+	ExportStudentsParamsStatusRemoved   ExportStudentsParamsStatus = "removed"
+)
+
+// Valid indicates whether the value is a known member of the ExportStudentsParamsStatus enum.
+func (e ExportStudentsParamsStatus) Valid() bool {
+	switch e {
+	case ExportStudentsParamsStatusActive:
+		return true
+	case ExportStudentsParamsStatusGraduated:
+		return true
+	case ExportStudentsParamsStatusLeft:
+		return true
+	case ExportStudentsParamsStatusRemoved:
 		return true
 	default:
 		return false
@@ -3081,6 +3204,11 @@ type BulkWrite struct {
 	Id        string `json:"id"`
 	Kind      string `json:"kind"`
 	UndoneAt  string `json:"undoneAt,omitempty"`
+}
+
+// Changed defines model for Changed.
+type Changed struct {
+	Changed int `json:"changed"`
 }
 
 // ChoiceCompleteness defines model for ChoiceCompleteness.
@@ -4962,6 +5090,15 @@ type ReteachItem struct {
 // ReteachItemStatus defines model for ReteachItem.Status.
 type ReteachItemStatus string
 
+// RollNumbers defines model for RollNumbers.
+type RollNumbers struct {
+	Rolls []struct {
+		RollNo    string `json:"rollNo"`
+		StudentId string `json:"studentId"`
+	} `json:"rolls"`
+	SectionId string `json:"sectionId"`
+}
+
 // Scheme defines model for Scheme.
 type Scheme struct {
 	Board string `json:"board,omitempty"`
@@ -5394,8 +5531,17 @@ type Student struct {
 	// Details Values of the institution's own student fields, by field key.
 	Details map[string]string `json:"details,omitempty"`
 	Dob     string            `json:"dob,omitempty"`
-	Id      string            `json:"id"`
-	Name    string            `json:"name"`
+
+	// FamilyUsername The family's sign-in name, once issued; administrators only.
+	FamilyUsername string `json:"familyUsername,omitempty"`
+
+	// GuardianName The first contact's name.
+	GuardianName string `json:"guardianName,omitempty"`
+
+	// GuardianPhone The first contact's phone.
+	GuardianPhone string `json:"guardianPhone,omitempty"`
+	Id            string `json:"id"`
+	Name          string `json:"name"`
 
 	// Placement Where the student is placed in the latest year they are enrolled.
 	Placement     *Placement `json:"placement,omitempty"`
@@ -5408,6 +5554,24 @@ type Student struct {
 
 // StudentStatus defines model for Student.Status.
 type StudentStatus string
+
+// StudentBulk defines model for StudentBulk.
+type StudentBulk struct {
+	Action StudentBulkAction `json:"action"`
+	Ids    []string          `json:"ids"`
+
+	// SectionId Where to move them, for move.
+	SectionId string `json:"sectionId,omitempty"`
+
+	// Status For status.
+	Status StudentBulkStatus `json:"status,omitempty"`
+}
+
+// StudentBulkAction defines model for StudentBulk.Action.
+type StudentBulkAction string
+
+// StudentBulkStatus For status.
+type StudentBulkStatus string
 
 // StudentField defines model for StudentField.
 type StudentField struct {
@@ -5463,6 +5627,9 @@ type StudentPage struct {
 
 	// NextCursor Absent on the last page.
 	NextCursor string `json:"nextCursor,omitempty"`
+
+	// Total How many match in all; on the first page only.
+	Total int `json:"total,omitempty"`
 }
 
 // StudentResult defines model for StudentResult.
@@ -7066,6 +7233,14 @@ type ListStudentsParams struct {
 	// SectionId Only students placed in this section.
 	SectionId string `form:"sectionId,omitempty" json:"sectionId,omitempty"`
 
+	// LevelId Only students placed in this class (in yearId, when given).
+	LevelId string `form:"levelId,omitempty" json:"levelId,omitempty"`
+	YearId  string `form:"yearId,omitempty" json:"yearId,omitempty"`
+
+	// Unplaced true for only those not placed in yearId.
+	Unplaced ListStudentsParamsUnplaced `form:"unplaced,omitempty" json:"unplaced,omitempty"`
+	Status   ListStudentsParamsStatus   `form:"status,omitempty" json:"status,omitempty"`
+
 	// Cursor The nextCursor of the previous page.
 	Cursor string `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  int    `form:"limit,omitempty" json:"limit,omitempty"`
@@ -7074,8 +7249,45 @@ type ListStudentsParams struct {
 	XOrgId OrgId `json:"X-Org-Id"`
 }
 
+// ListStudentsParamsUnplaced defines parameters for ListStudents.
+type ListStudentsParamsUnplaced string
+
+// ListStudentsParamsStatus defines parameters for ListStudents.
+type ListStudentsParamsStatus string
+
 // CreateStudentParams defines parameters for CreateStudent.
 type CreateStudentParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// ExportStudentsParams defines parameters for ExportStudents.
+type ExportStudentsParams struct {
+	// IncludeRemoved Also list removed items, so they can be restored.
+	IncludeRemoved IncludeRemoved `form:"includeRemoved,omitempty" json:"includeRemoved,omitempty"`
+	Q              string         `form:"q,omitempty" json:"q,omitempty"`
+	SectionId      string         `form:"sectionId,omitempty" json:"sectionId,omitempty"`
+
+	// LevelId Only students placed in this class (in yearId, when given).
+	LevelId string `form:"levelId,omitempty" json:"levelId,omitempty"`
+	YearId  string `form:"yearId,omitempty" json:"yearId,omitempty"`
+
+	// Unplaced true for only those not placed in yearId.
+	Unplaced ExportStudentsParamsUnplaced `form:"unplaced,omitempty" json:"unplaced,omitempty"`
+	Status   ExportStudentsParamsStatus   `form:"status,omitempty" json:"status,omitempty"`
+
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// ExportStudentsParamsUnplaced defines parameters for ExportStudents.
+type ExportStudentsParamsUnplaced string
+
+// ExportStudentsParamsStatus defines parameters for ExportStudents.
+type ExportStudentsParamsStatus string
+
+// BulkStudentsParams defines parameters for BulkStudents.
+type BulkStudentsParams struct {
 	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
 	XOrgId OrgId `json:"X-Org-Id"`
 }
@@ -7091,6 +7303,12 @@ type PreviewStudentImportMultipartBody struct {
 
 // PreviewStudentImportParams defines parameters for PreviewStudentImport.
 type PreviewStudentImportParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// PutRollNumbersParams defines parameters for PutRollNumbers.
+type PutRollNumbersParams struct {
 	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
 	XOrgId OrgId `json:"X-Org-Id"`
 }
@@ -7655,8 +7873,14 @@ type PutStudentFieldsJSONRequestBody = StudentFieldSettings
 // CreateStudentJSONRequestBody defines body for CreateStudent for application/json ContentType.
 type CreateStudentJSONRequestBody = StudentInput
 
+// BulkStudentsJSONRequestBody defines body for BulkStudents for application/json ContentType.
+type BulkStudentsJSONRequestBody = StudentBulk
+
 // PreviewStudentImportMultipartRequestBody defines body for PreviewStudentImport for multipart/form-data ContentType.
 type PreviewStudentImportMultipartRequestBody PreviewStudentImportMultipartBody
+
+// PutRollNumbersJSONRequestBody defines body for PutRollNumbers for application/json ContentType.
+type PutRollNumbersJSONRequestBody = RollNumbers
 
 // UpdateStudentJSONRequestBody defines body for UpdateStudent for application/json ContentType.
 type UpdateStudentJSONRequestBody = StudentInput
