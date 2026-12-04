@@ -30,7 +30,11 @@ function Grid() {
   )
 }
 
-export function MyAppsButton({ compact = false }: { compact?: boolean }) {
+/**
+ * compact: icon only. href: go straight to that page instead of opening the
+ * panel (bhusku.com, where the account page is itself the apps page).
+ */
+export function MyAppsButton({ compact = false, href }: { compact?: boolean; href?: string }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<CSSProperties>({})
   const button = useRef<HTMLButtonElement>(null)
@@ -78,6 +82,39 @@ export function MyAppsButton({ compact = false }: { compact?: boolean }) {
     }
   }, [open])
 
+  const look: CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    height: 32,
+    padding: compact ? '0 9px' : '0 12px',
+    border: 'none',
+    borderRadius: 999,
+    background: INK,
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: 700,
+    lineHeight: 1,
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    textDecoration: 'none',
+  }
+  const label = (
+    <>
+      <Grid />
+      {!compact && <span>My apps</span>}
+    </>
+  )
+  if (href) {
+    return (
+      <a href={href} title="My apps and your bhusku account" aria-label="My apps" style={look}>
+        {label}
+      </a>
+    )
+  }
+
   return (
     <>
       <button
@@ -88,27 +125,9 @@ export function MyAppsButton({ compact = false }: { compact?: boolean }) {
         aria-label="My apps"
         aria-haspopup="dialog"
         aria-expanded={open}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          height: 32,
-          padding: compact ? '0 9px' : '0 12px',
-          border: 'none',
-          borderRadius: 999,
-          background: INK,
-          color: '#FFFFFF',
-          fontSize: 12.5,
-          fontWeight: 700,
-          lineHeight: 1,
-          whiteSpace: 'nowrap',
-          flexShrink: 0,
-          cursor: 'pointer',
-          fontFamily: 'inherit',
-        }}
+        style={look}
       >
-        <Grid />
-        {!compact && <span>My apps</span>}
+        {label}
       </button>
       {open &&
         createPortal(
@@ -187,9 +206,9 @@ export function MyAppsButton({ compact = false }: { compact?: boolean }) {
             })}
             <a
               href={ACCOUNT_URL}
-              style={{ display: 'block', margin: '6px 2px 2px', padding: '10px 12px', borderTop: '1px solid #F0EDFF', fontSize: 13, fontWeight: 700, color: '#685DBC', textDecoration: 'none' }}
+              style={{ display: 'block', margin: '8px 2px 2px', padding: '11px 12px', borderRadius: 10, background: '#F6F4FF', textAlign: 'center', fontSize: 13, fontWeight: 700, color: INK, textDecoration: 'none' }}
             >
-              Your bhusku account and plan
+              My account and all apps
             </a>
           </div>,
           document.body,
