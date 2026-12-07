@@ -2,7 +2,7 @@
 // bhusku server, beside the edU pack) and read by every bhusku app. revU reads only the fields the
 // organization lets revU read. Bringing records in makes a file in revU's own import format, so
 // the usual check (what will be added, updated, or cannot be imported) runs before anything changes.
-import { createStructure, listStructure, sessionToken, type Branch, type Level, type Section, type Year } from '../api/client'
+import { createStructure, listStructure, listStudents, sessionToken, type Branch, type Level, type Section, type Staff, type Student, type Year } from '../api/client'
 
 const DIR_URL = 'https://schedu-production.up.railway.app/api/v1/dir'
 export const DIRECTORY_PAGE = 'https://bhusku.com/account?tab=data'
@@ -23,11 +23,13 @@ type Overview = {
   sections?: DirSection[]
 }
 
-async function dir<T>(path: string): Promise<T> {
+async function dir<T>(path: string, body?: unknown): Promise<T> {
   const token = await sessionToken()
   let res: Response
   try {
-    res = await fetch(DIR_URL + path, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    res = await fetch(DIR_URL + path, { method: body === undefined ? 'GET' : 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body) })
   } catch {
     throw new DirectoryError('Could not reach the bhusku directory. Try again.')
   }
@@ -139,4 +141,79 @@ export async function directoryStaff(): Promise<File> {
   }
   if (rows.length === 1) throw new DirectoryError('The bhusku directory has no staff yet. Add them on bhusku.com first.')
   return new File([csv(rows)], 'bhusku directory staff.csv', { type: 'text/csv' })
+}
+
+// ── Sharing revU's records into the directory ────────────────────────────
+
+export type ShareResult = { added: number; updated: number; skipped: number; problems: string[]; note: string }
+
+type ImportAnswer = { added: number; updated: number; skipped: number; errors: { row: number; message: string }[] }
+
+async function send(kind: 'student' | 'staff', rows: Record<string, string>[], extra: Record<string, unknown>): Promise<ShareResult> {
+  const out: ShareResult = { added: 0, updated: 0, skipped: 0, problems: [], note: '' }
+  for (let i = 0; i < rows.length; i += 1000) {
+    const r = await dir<ImportAnswer>('/people/import', { kind, rows: rows.slice(i, i + 1000), source: 'revU', ...extra })
+    out.added += r.added
+    out.updated += r.updated
+    out.skipped += r.skipped
+    for (const e of r.errors) if (out.problems.length < 20) out.problems.push(`Row ${e.row + i}: ${e.message}`)
+  }
+  return out
+}
+
+const clean = (o: Record<string, string | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v && v.trim() !== '')) as Record<string, string>
+
+/** Every student in revU, with their class and section in the current year, into the directory. */
+export async function shareStudents(orgId: string): Promise<ShareResult> {
+  const o = await overview()
+  const students: Student[] = []
+  let cursor = ''
+  for (let page = 0; page < 200; page++) {
+    const r = await listStudents(orgId, cursor ? { limit: '200', cursor } : { limit: '200' })
+    students.push(...r.items)
+    if (!r.nextCursor) break
+    cursor = r.nextCursor
+  }
+  if (!students.length) throw new DirectoryError('There are no students in revU to share yet.')
+  const [years, levels, sections] = await Promise.all([
+    listStructure<Year>(orgId, 'years', {}),
+    listStructure<Level>(orgId, 'levels', {}),
+    listStructure<Section>(orgId, 'sections', {}),
+  ])
+  const today = new Date().toISOString().slice(0, 10)
+  const year = years.find((y) => y.startsOn <= today && today <= y.endsOn) ?? [...years].sort((a, b) => b.startsOn.localeCompare(a.startsOn))[0]
+  // Places go into the directory session for the same year; none are sent if it has a different one.
+  const sessions = o.sessions ?? []
+  const match = year && (sessions.find((s) => norm(s.name) === norm(year.label)) ?? sessions.find((s) => s.startsOn <= year.startsOn && year.startsOn <= s.endsOn))
+  const place = !!year && (!!match || sessions.length === 0)
+  const levelName = new Map(levels.map((l) => [l.id, l.name]))
+  const section = new Map(sections.map((s) => [s.id, s]))
+  const rows = students
+    .filter((s) => !s.removedAt)
+    .map((s) => {
+      const sec = place && s.placement?.yearId === year?.id ? section.get(s.placement.sectionId) : undefined
+      return clean({
+        ref_no: s.admissionNo,
+        full_name: s.name,
+        dob: s.dob,
+        status: s.status,
+        guardian1_name: s.guardianName,
+        guardian1_phone: s.guardianName ? s.guardianPhone : undefined,
+        level: sec ? levelName.get(sec.levelId) : undefined,
+        section: sec?.name,
+        roll_no: sec ? s.placement?.rollNo : undefined,
+      })
+    })
+  const r = await send('student', rows, match ? { sessionId: match.id } : place && year ? { session: { name: year.label, startsOn: year.startsOn, endsOn: year.endsOn } } : {})
+  if (!place && year) r.note = `Classes and sections were not shared: the directory has no session for ${year.label}. Add it on bhusku.com and share again.`
+  return r
+}
+
+/** Every staff member in revU into the directory, matched by employee number, email, then name. */
+export async function shareStaff(orgId: string): Promise<ShareResult> {
+  await overview()
+  const staff = (await listStructure<Staff>(orgId, 'staff', {})).filter((s) => !s.removedAt)
+  if (!staff.length) throw new DirectoryError('There are no staff in revU to share yet.')
+  const rows = staff.map((s) => clean({ ref_no: s.employeeNo, full_name: s.name, email: s.email, phone: s.phone, designation: s.designation }))
+  return send('staff', rows, { matchBy: 'name' })
 }

@@ -19,6 +19,7 @@ import { Icon } from '../../components/Icon'
 import { Dialog, Drawer } from '../../components/Overlay'
 import { useT } from '../../lib/terminology/terms-context'
 import { DIRECTORY_PAGE, DirectoryError, directoryStaff } from '../../lib/directory'
+import { ShareToDirectory } from './ShareToDirectory'
 
 const tool =
   'inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink shadow-card hover:border-brand hover:text-brand disabled:opacity-50'
@@ -396,6 +397,7 @@ export function StaffList({ orgId, canEdit }: { orgId: string; canEdit: boolean 
             <button type="button" className={tool} onClick={() => setDrawer(true)}>
               <Icon name="upload" size={16} /> Import
             </button>
+            <ShareToDirectory orgId={orgId} kind="staff" />
             <button
               type="button"
               className={tool}
