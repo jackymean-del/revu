@@ -167,9 +167,11 @@ export function MyAppsButton({ compact = false, href }: { compact?: boolean; hre
                 <>
                   <span
                     aria-hidden="true"
-                    style={{ width: 34, height: 34, borderRadius: 10, background: soon ? '#E9E6F5' : '#7C6FE0', color: '#FFFFFF', fontSize: 18, fontWeight: 800, lineHeight: '34px', textAlign: 'center', flexShrink: 0 }}
+                    style={{ width: 34, height: 34, borderRadius: 10, background: soon ? '#E9E6F5' : 'linear-gradient(135deg, #8879EC, #6F62D9)', flexShrink: 0, display: 'block' }}
                   >
-                    U
+                    <svg viewBox="0 0 100 100" width="34" height="34" style={{ display: 'block' }}>
+                      <path d="M31 21 C28.5 39 28 56 33.5 67 C39 77.5 48.5 80.5 56.5 80.5 C68.5 80.5 76.5 70.5 76.5 56.1 C76.5 43 70 33.6 61.5 33.6 C54.5 33.6 49.5 39.9 49.5 48.4 C49.5 53.6 51 57.4 53.5 61.1" fill="none" stroke={soon ? '#B7B1D6' : '#FFFFFF'} strokeWidth={11.5} strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                   </span>
                   <span style={{ minWidth: 0, flex: 1 }}>
                     <span style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: soon ? '#9A95BC' : INK }}>
