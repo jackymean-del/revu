@@ -18,7 +18,7 @@ import { ApiError } from '../../api/problem'
 import { Icon } from '../../components/Icon'
 import { Dialog, Drawer } from '../../components/Overlay'
 import { useT } from '../../lib/terminology/terms-context'
-import { DIRECTORY_PAGE, DirectoryError, directoryStaff, forgetComparison } from '../../lib/directory'
+import { DirectoryError, directoryStaff, forgetComparison } from '../../lib/directory'
 import { ShareToDirectory } from './ShareToDirectory'
 
 const tool =
@@ -203,15 +203,9 @@ function StaffImporter({ orgId, onDone }: { orgId: string; onDone: () => void })
             number, then email, so importing again updates instead of adding twice.
           </p>
           <div className="rounded-lg border border-brand/30 bg-mist p-4">
-            <p className="text-sm font-semibold">From the bhusku directory</p>
-            <p className="mt-1 text-sm text-muted">
-              Staff kept on bhusku.com. You check everything before it is imported.{' '}
-              <a className="font-semibold text-brand underline" href={DIRECTORY_PAGE} target="_blank" rel="noreferrer">
-                Open the directory
-              </a>
-            </p>
+            <p className="text-sm font-semibold">From your bhusku directory</p>
             <button type="button" className={`${primary} mt-3`} disabled={busy} onClick={() => void go(false, 'directory')}>
-              {busy ? 'Bringing them in' : 'Bring in from the bhusku directory'}
+              {busy ? 'Bringing them in' : 'Bring them in'}
             </button>
           </div>
           <p className="text-sm font-semibold">Or from a file</p>

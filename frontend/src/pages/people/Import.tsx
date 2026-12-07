@@ -5,7 +5,7 @@ import { ApiError } from '../../api/problem'
 import { useT } from '../../lib/terminology/terms-context'
 import { useStudentFields } from './fields'
 import { useSectionNames } from './sections'
-import { DIRECTORY_PAGE, DirectoryError, directoryStudents, forgetComparison } from '../../lib/directory'
+import { DirectoryError, directoryStudents, forgetComparison } from '../../lib/directory'
 
 const box = 'rounded-xl border border-line bg-white p-5'
 const primary = 'rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50'
@@ -83,14 +83,7 @@ export function Import({ orgId, canEdit, onDone }: { orgId: string; canEdit: boo
             of adding twice.
           </p>
           <div className="rounded-lg border border-brand/30 bg-mist p-4">
-            <p className="text-sm font-semibold">From the bhusku directory</p>
-            <p className="mt-1 text-sm text-muted">
-              {t('person.student', { count: 2 })} kept on bhusku.com, with their {t('group.section', { count: 2, lower: true })}. Missing {t('group.section', { count: 2, lower: true })} are made here first; you check
-              everything before it is imported.{' '}
-              <a className="font-semibold text-brand underline" href={DIRECTORY_PAGE} target="_blank" rel="noreferrer">
-                Open the directory
-              </a>
-            </p>
+            <p className="text-sm font-semibold">From your bhusku directory</p>
             <button
               type="button"
               className={`${primary} mt-3`}
@@ -105,7 +98,7 @@ export function Import({ orgId, canEdit, onDone }: { orgId: string; canEdit: boo
                 })
               }
             >
-              {busy ? 'Bringing them in' : 'Bring in from the bhusku directory'}
+              {busy ? 'Bringing them in' : 'Bring them in'}
             </button>
           </div>
           <p className="text-sm font-semibold">Or from a file</p>

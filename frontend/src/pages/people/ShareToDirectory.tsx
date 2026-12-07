@@ -1,23 +1,33 @@
 import { useEffect, useState } from 'react'
-import { Icon } from '../../components/Icon'
-import { compare, DIRECTORY_PAGE, DirectoryError, forgetComparison, shareStaff, shareStudents, type Comparison, type ShareResult } from '../../lib/directory'
-import { useT } from '../../lib/terminology/terms-context'
+import { compare, DirectoryError, forgetComparison, shareStaff, shareStudents, type Comparison } from '../../lib/directory'
 
-const tool =
-  'inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink shadow-card hover:border-brand hover:text-brand disabled:opacity-50'
+/** A chip with a blinking dot: something is waiting. */
+function Chip({ label, title, onClick, busy }: { label: string; title: string; onClick: () => void; busy?: boolean }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      onClick={onClick}
+      disabled={busy}
+      className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+    >
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-500 opacity-75" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
+      </span>
+      {label}
+    </button>
+  )
+}
 
 /**
- * revU and the bhusku directory side by side: a notice when the directory has records revU does
- * not, or revU has records the directory does not, with the button for each. Sharing sends revU's
- * students or staff to the directory, matched by admission or employee number.
+ * revU and the bhusku directory: a blinking chip for records the directory has that revU does
+ * not (bring them in), and for revU's records the directory does not have (share them).
  */
 export function ShareToDirectory({ orgId, kind, onBringIn }: { orgId: string; kind: 'student' | 'staff'; onBringIn: () => void }) {
-  const t = useT()
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<ShareResult | null>(null)
-  const [error, setError] = useState('')
+  const [msg, setMsg] = useState('')
   const [diff, setDiff] = useState<Comparison | null>(null)
-  const who = kind === 'student' ? t('person.student', { count: 2, lower: true }) : 'staff'
 
   useEffect(() => {
     let live = true
@@ -29,69 +39,28 @@ export function ShareToDirectory({ orgId, kind, onBringIn }: { orgId: string; ki
 
   const share = async () => {
     setBusy(true)
-    setError('')
-    setResult(null)
+    setMsg('')
     try {
-      setResult(kind === 'student' ? await shareStudents(orgId) : await shareStaff(orgId))
+      const r = kind === 'student' ? await shareStudents(orgId) : await shareStaff(orgId)
       forgetComparison(orgId, kind)
       setDiff(await compare(orgId, kind, true))
+      setMsg(r.problems.length ? `Shared ${r.added + r.updated}; ${r.problems.length} need fixing` : 'Shared')
     } catch (e) {
-      setError(e instanceof DirectoryError ? e.message : 'Could not share with the bhusku directory. Try again.')
+      setMsg(e instanceof DirectoryError ? e.message : 'Could not share. Try again.')
     } finally {
       setBusy(false)
+      setTimeout(() => setMsg(''), 5000)
     }
   }
 
-  const missingHere = diff?.readable ? diff.notInApp : 0
-  const missingThere = diff?.notShared ?? 0
-
+  if (!diff) return null
+  const inbound = diff.readable ? diff.notInApp : 0
+  const outbound = diff.notShared
   return (
     <>
-      <button type="button" className={tool} onClick={() => void share()} disabled={busy} title="Send these records to your bhusku directory so other bhusku apps can use them">
-        <Icon name="upload" size={16} /> {busy ? 'Sharing' : 'Share with bhusku directory'}
-      </button>
-      {(missingHere > 0 || missingThere > 0) && !result && (
-        <div role="status" className="basis-full rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <span className="font-semibold">bhusku directory: </span>
-          {missingHere > 0 && (
-            <span>
-              {missingHere} {kind === 'student' ? t('person.student', { count: missingHere, lower: true }) : 'staff'} there {missingHere === 1 ? 'is' : 'are'} not in revU yet.{' '}
-              <button type="button" className="font-semibold text-brand underline" onClick={onBringIn}>
-                Bring them in
-              </button>
-              {missingThere > 0 ? '. ' : ''}
-            </span>
-          )}
-          {missingThere > 0 && (
-            <span>
-              {missingThere} of revU&apos;s {who} {missingThere === 1 ? 'is' : 'are'} not in the directory yet.{' '}
-              <button type="button" className="font-semibold text-brand underline" disabled={busy} onClick={() => void share()}>
-                Share them
-              </button>
-            </span>
-          )}
-        </div>
-      )}
-      {(result || error) && (
-        <div role="status" className={`basis-full rounded-lg border p-3 text-sm ${error ? 'border-red-200 bg-red-50 text-red-800' : 'border-line bg-mist text-ink'}`}>
-          {error || (
-            <>
-              <b>Shared with the bhusku directory:</b> {result!.added} added, {result!.updated} updated{result!.skipped ? `, ${result!.skipped} not shared` : ''}.{' '}
-              {result!.note && <span>{result!.note} </span>}
-              <a className="font-semibold text-brand underline" href={DIRECTORY_PAGE} target="_blank" rel="noreferrer">
-                Choose which apps can use them
-              </a>
-              {result!.problems.length > 0 && (
-                <ul className="mt-2 list-disc pl-5 text-xs text-muted">
-                  {result!.problems.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-        </div>
-      )}
+      {inbound > 0 && <Chip label={`${inbound} new from bhusku`} title="In your bhusku directory, not in revU yet" onClick={onBringIn} />}
+      {outbound > 0 && <Chip label={busy ? 'Sharing' : `${outbound} to share`} title="In revU, not in your bhusku directory yet" onClick={() => void share()} busy={busy} />}
+      {msg && <span className="text-sm font-semibold text-muted">{msg}</span>}
     </>
   )
 }
