@@ -14,6 +14,8 @@ let tokenGetter: (() => Promise<string | null>) | null = null
 export const setTokenGetter = (get: (() => Promise<string | null>) | null) => {
   tokenGetter = get
 }
+/** The signed-in session token, for calls to other bhusku servers. */
+export const sessionToken = () => (tokenGetter ? tokenGetter() : Promise.resolve(null))
 
 /**
  * The role an administrator is previewing, sent with every call inside the

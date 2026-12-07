@@ -5,6 +5,7 @@ import { ApiError } from '../../api/problem'
 import { useT } from '../../lib/terminology/terms-context'
 import { useStudentFields } from './fields'
 import { useSectionNames } from './sections'
+import { DIRECTORY_PAGE, DirectoryError, directoryStudents } from '../../lib/directory'
 
 const box = 'rounded-xl border border-line bg-white p-5'
 const primary = 'rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50'
@@ -31,6 +32,7 @@ export function Import({ orgId, canEdit, onDone }: { orgId: string; canEdit: boo
   const [result, setResult] = useState<ImportJob | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [made, setMade] = useState<string[]>([])
   const history = useQuery({ queryKey: ['import-jobs', orgId], queryFn: ({ signal }) => listImportJobs(orgId, signal), enabled: canEdit })
 
   if (!canEdit) return <p className="text-sm text-muted">Only an administrator can import.</p>
@@ -41,7 +43,7 @@ export function Import({ orgId, canEdit, onDone }: { orgId: string; canEdit: boo
     try {
       await work()
     } catch (e) {
-      setError(e instanceof ApiError ? (e.fields?.[0]?.message ?? e.message) : 'Could not reach the server. Try again.')
+      setError(e instanceof ApiError ? (e.fields?.[0]?.message ?? e.message) : e instanceof DirectoryError ? e.message : 'Could not reach the server. Try again.')
     } finally {
       setBusy(false)
     }
@@ -80,6 +82,33 @@ export function Import({ orgId, canEdit, onDone }: { orgId: string; canEdit: boo
             {t('person.roll_no', { lower: true })}, a contact{own.length > 0 ? ' and your own fields' : ''} are optional. Rows are matched by {t('person.admission_no', { lower: true })}, so importing again updates instead
             of adding twice.
           </p>
+          <div className="rounded-lg border border-brand/30 bg-mist p-4">
+            <p className="text-sm font-semibold">From the bhusku directory</p>
+            <p className="mt-1 text-sm text-muted">
+              {t('person.student', { count: 2 })} kept on bhusku.com, with their {t('group.section', { count: 2, lower: true })}. Missing {t('group.section', { count: 2, lower: true })} are made here first; you check
+              everything before it is imported.{' '}
+              <a className="font-semibold text-brand underline" href={DIRECTORY_PAGE} target="_blank" rel="noreferrer">
+                Open the directory
+              </a>
+            </p>
+            <button
+              type="button"
+              className={`${primary} mt-3`}
+              disabled={busy}
+              onClick={() =>
+                void guard(async () => {
+                  const d = await directoryStudents(orgId)
+                  setMade(d.made)
+                  if (d.made.length) await qc.invalidateQueries()
+                  setFile(d.file)
+                  setPreview(await previewImport(orgId, d.file, ''))
+                })
+              }
+            >
+              {busy ? 'Bringing them in' : 'Bring in from the bhusku directory'}
+            </button>
+          </div>
+          <p className="text-sm font-semibold">Or from a file</p>
           <button type="button" className={quiet} onClick={template}>
             Download a template
           </button>
@@ -111,6 +140,7 @@ export function Import({ orgId, canEdit, onDone }: { orgId: string; canEdit: boo
           <div>
             <h2 className="font-extrabold">{preview.fileName}</h2>
             <p className="text-sm text-muted">Nothing has changed yet. Check the numbers, then import.</p>
+            {made.length > 0 && <p className="mt-1 text-sm text-muted">Made in revU to place them: {made.join(', ')}.</p>}
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <Count label="Rows" value={preview.rows} />

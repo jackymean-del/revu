@@ -18,6 +18,7 @@ import { ApiError } from '../../api/problem'
 import { Icon } from '../../components/Icon'
 import { Dialog, Drawer } from '../../components/Overlay'
 import { useT } from '../../lib/terminology/terms-context'
+import { DIRECTORY_PAGE, DirectoryError, directoryStaff } from '../../lib/directory'
 
 const tool =
   'inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink shadow-card hover:border-brand hover:text-brand disabled:opacity-50'
@@ -146,17 +147,26 @@ function StaffImporter({ orgId, onDone }: { orgId: string; onDone: () => void })
   const [done, setDone] = useState<StaffImport | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const go = async (apply: boolean) => {
-    if (!file) return
+  const go = async (apply: boolean, from?: 'directory') => {
+    if (!file && !from) return
     setBusy(true)
     setError('')
     try {
-      const out = await importStaff(orgId, file, apply)
+      let f = file!
+      if (from) {
+        f = await directoryStaff()
+        setFile(f)
+      }
+      const out = await importStaff(orgId, f, apply)
       if (apply) {
         setDone(out)
         await qc.invalidateQueries({ queryKey: ['staff-list', orgId] })
       } else setCheck(out)
     } catch (e) {
+      if (e instanceof DirectoryError) {
+        setError(e.message)
+        return
+      }
       const f = failure(e)
       setError(Object.values(f.fields)[0] ?? f.message)
     } finally {
@@ -190,6 +200,19 @@ function StaffImporter({ orgId, onDone }: { orgId: string; onDone: () => void })
             A .csv or .xlsx file with headings in the first row. Only Name is needed; designation, employee number, email and phone are optional. Rows are matched by employee
             number, then email, so importing again updates instead of adding twice.
           </p>
+          <div className="rounded-lg border border-brand/30 bg-mist p-4">
+            <p className="text-sm font-semibold">From the bhusku directory</p>
+            <p className="mt-1 text-sm text-muted">
+              Staff kept on bhusku.com. You check everything before it is imported.{' '}
+              <a className="font-semibold text-brand underline" href={DIRECTORY_PAGE} target="_blank" rel="noreferrer">
+                Open the directory
+              </a>
+            </p>
+            <button type="button" className={`${primary} mt-3`} disabled={busy} onClick={() => void go(false, 'directory')}>
+              {busy ? 'Bringing them in' : 'Bring in from the bhusku directory'}
+            </button>
+          </div>
+          <p className="text-sm font-semibold">Or from a file</p>
           <button type="button" className="rounded-lg px-3 py-2 text-sm font-semibold text-brand hover:bg-mist" onClick={template}>
             Download a template
           </button>
