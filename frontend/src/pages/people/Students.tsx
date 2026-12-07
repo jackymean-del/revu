@@ -419,7 +419,7 @@ export function Students({ orgId, canEdit, find = '' }: { orgId: string; canEdit
               <button type="button" className={tool} onClick={() => setDrawer('import')}>
                 <Icon name="upload" size={16} /> Import
               </button>
-              <ShareToDirectory orgId={orgId} kind="student" />
+              <ShareToDirectory orgId={orgId} kind="student" onBringIn={() => setDrawer('import')} />
               <button
                 type="button"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white shadow-card hover:bg-brand-600"

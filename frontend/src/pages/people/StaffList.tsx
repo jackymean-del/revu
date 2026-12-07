@@ -18,7 +18,7 @@ import { ApiError } from '../../api/problem'
 import { Icon } from '../../components/Icon'
 import { Dialog, Drawer } from '../../components/Overlay'
 import { useT } from '../../lib/terminology/terms-context'
-import { DIRECTORY_PAGE, DirectoryError, directoryStaff } from '../../lib/directory'
+import { DIRECTORY_PAGE, DirectoryError, directoryStaff, forgetComparison } from '../../lib/directory'
 import { ShareToDirectory } from './ShareToDirectory'
 
 const tool =
@@ -161,6 +161,7 @@ function StaffImporter({ orgId, onDone }: { orgId: string; onDone: () => void })
       const out = await importStaff(orgId, f, apply)
       if (apply) {
         setDone(out)
+        forgetComparison(orgId, 'staff')
         await qc.invalidateQueries({ queryKey: ['staff-list', orgId] })
       } else setCheck(out)
     } catch (e) {
@@ -397,7 +398,7 @@ export function StaffList({ orgId, canEdit }: { orgId: string; canEdit: boolean 
             <button type="button" className={tool} onClick={() => setDrawer(true)}>
               <Icon name="upload" size={16} /> Import
             </button>
-            <ShareToDirectory orgId={orgId} kind="staff" />
+            <ShareToDirectory orgId={orgId} kind="staff" onBringIn={() => setDrawer(true)} />
             <button
               type="button"
               className={tool}

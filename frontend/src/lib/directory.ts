@@ -163,9 +163,8 @@ async function send(kind: 'student' | 'staff', rows: Record<string, string>[], e
 
 const clean = (o: Record<string, string | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v && v.trim() !== '')) as Record<string, string>
 
-/** Every student in revU, with their class and section in the current year, into the directory. */
-export async function shareStudents(orgId: string): Promise<ShareResult> {
-  const o = await overview()
+/** Every student in revU, a page of 200 at a time. */
+async function allStudents(orgId: string): Promise<Student[]> {
   const students: Student[] = []
   let cursor = ''
   for (let page = 0; page < 200; page++) {
@@ -174,6 +173,13 @@ export async function shareStudents(orgId: string): Promise<ShareResult> {
     if (!r.nextCursor) break
     cursor = r.nextCursor
   }
+  return students
+}
+
+/** Every student in revU, with their class and section in the current year, into the directory. */
+export async function shareStudents(orgId: string): Promise<ShareResult> {
+  const o = await overview()
+  const students = await allStudents(orgId)
   if (!students.length) throw new DirectoryError('There are no students in revU to share yet.')
   const [years, levels, sections] = await Promise.all([
     listStructure<Year>(orgId, 'years', {}),
@@ -216,4 +222,42 @@ export async function shareStaff(orgId: string): Promise<ShareResult> {
   if (!staff.length) throw new DirectoryError('There are no staff in revU to share yet.')
   const rows = staff.map((s) => clean({ ref_no: s.employeeNo, full_name: s.name, email: s.email, phone: s.phone, designation: s.designation }))
   return send('staff', rows, { matchBy: 'name' })
+}
+
+// ── What each side has ───────────────────────────────────────────────────
+
+export type Comparison = { directory: number; app: number; notShared: number; notInApp: number; readable: boolean }
+
+const CACHE_MS = 30 * 60 * 1000
+const cacheKey = (orgId: string, kind: string) => `revu.dir.compare.${orgId}.${kind}`
+
+/** Forget a comparison after bringing records in or sharing, so the notice is fresh. */
+export const forgetComparison = (orgId: string, kind: string) => localStorage.removeItem(cacheKey(orgId, kind))
+
+/**
+ * How revU's records and the directory's differ, in counts: kept for half an hour so pages open
+ * without waiting. null when there is no directory to compare with (or no right to it).
+ */
+export async function compare(orgId: string, kind: 'student' | 'staff', fresh = false): Promise<Comparison | null> {
+  if (!fresh) {
+    try {
+      const c = JSON.parse(localStorage.getItem(cacheKey(orgId, kind)) || 'null') as { at: number; v: Comparison } | null
+      if (c && Date.now() - c.at < CACHE_MS) return c.v
+    } catch {
+      /* ignore a bad cache */
+    }
+  }
+  let body: { kind: string; refs?: string[]; names?: string[] }
+  try {
+    if (kind === 'student') {
+      body = { kind, refs: (await allStudents(orgId)).filter((s) => !s.removedAt && s.status === 'active').map((s) => s.admissionNo) }
+    } else {
+      body = { kind, names: (await listStructure<Staff>(orgId, 'staff', {})).filter((s) => !s.removedAt).map((s) => s.name) }
+    }
+    const v = await dir<Comparison>('/compare', body)
+    localStorage.setItem(cacheKey(orgId, kind), JSON.stringify({ at: Date.now(), v }))
+    return v
+  } catch {
+    return null
+  }
 }

@@ -5,7 +5,7 @@ import { ApiError } from '../../api/problem'
 import { useT } from '../../lib/terminology/terms-context'
 import { useStudentFields } from './fields'
 import { useSectionNames } from './sections'
-import { DIRECTORY_PAGE, DirectoryError, directoryStudents } from '../../lib/directory'
+import { DIRECTORY_PAGE, DirectoryError, directoryStudents, forgetComparison } from '../../lib/directory'
 
 const box = 'rounded-xl border border-line bg-white p-5'
 const primary = 'rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50'
@@ -194,6 +194,7 @@ export function Import({ orgId, canEdit, onDone }: { orgId: string; canEdit: boo
               onClick={() =>
                 void guard(async () => {
                   setResult(await applyImport(orgId, preview.id))
+                  forgetComparison(orgId, 'student')
                   await qc.invalidateQueries()
                 })
               }
