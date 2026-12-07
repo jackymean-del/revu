@@ -9,8 +9,8 @@ import { createPortal } from 'react-dom'
 const ACCOUNT_URL = 'https://bhusku.com/account'
 
 const APPS = [
-  { base: 'sched', href: 'https://app.schedu.bhusku.com/', hosts: ['app.schedu.bhusku.com', 'schedu.bhusku.com'], line: 'Timetables, substitutions and workload' },
-  { base: 'form', href: 'https://formu.bhusku.com/', hosts: ['formu.bhusku.com'], line: 'Forms, responses and approvals' },
+  { base: 'sched', href: 'https://app.schedu.bhusku.com/dashboard', hosts: ['app.schedu.bhusku.com', 'schedu.bhusku.com'], line: 'Timetables, substitutions and workload' },
+  { base: 'form', href: 'https://formu.bhusku.com/continue', hosts: ['formu.bhusku.com'], line: 'Forms, responses and approvals' },
   { base: 'rev', href: 'https://app.revu.bhusku.com/', hosts: ['app.revu.bhusku.com'], line: 'Assessments, marks and progress reports' },
   { base: 'exec', href: 'https://app.execu.bhusku.com/', hosts: ['app.execu.bhusku.com'], line: 'Daily work planning for teams' },
   { base: 'doc', href: '', hosts: [], line: 'Documents, organised and under control' },
