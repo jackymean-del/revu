@@ -128,3 +128,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Fields: one soft glow instead of a second ring on top of the border. */
+input:not([type="checkbox"]):not([type="radio"]):not(.bare-input):focus,
+select:focus,
+textarea:not(.bare-input):focus {
+  outline: none !important;
+  border-color: #A99EF0 !important;
+  box-shadow: 0 0 0 4px rgba(124, 111, 224, 0.14);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
