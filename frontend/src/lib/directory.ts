@@ -5,7 +5,6 @@
 import { createStructure, listStructure, listStudents, sessionToken, type Branch, type Level, type Section, type Staff, type Student, type Year } from '../api/client'
 
 const DIR_URL = 'https://schedu-production.up.railway.app/api/v1/dir'
-export const DIRECTORY_PAGE = 'https://bhusku.com/account?tab=data'
 
 /** A problem reaching or reading the directory, worded for the person. */
 export class DirectoryError extends Error {}
