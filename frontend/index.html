@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f3ff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- The typeface loads beside the page, never in front of it: text shows at once in the system font and swaps when it arrives. -->
@@ -18,7 +19,7 @@
       .boot{display:flex;min-height:100vh}
       .boot-side{width:15rem;flex:none;background:#fff;border-right:1px solid #eceafb;padding:16px 12px;box-sizing:border-box}
       .boot-logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:#13111e}
-      .boot-logo i{width:32px;height:32px;border-radius:10px;background:#685dbc;display:inline-block}
+      .boot-logo i{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#8879EC,#6F62D9);display:grid;place-items:center}
       .boot-logo b{color:#685dbc}
       .boot-main{flex:1;padding:40px 24px;max-width:72rem}
       .boot-bar{background:#eceafb;border-radius:8px;animation:boot 1.2s ease-in-out infinite}
@@ -32,7 +33,7 @@
     <div id="root">
       <div class="boot" role="status" aria-label="Loading revU">
         <div class="boot-side">
-          <div class="boot-logo"><i></i><span>rev<b>U</b></span></div>
+          <div class="boot-logo"><i><svg viewBox="20 20 60 60" width="19" height="19" style="overflow:visible"><path d="M31 21 C28.5 39 28 56 33.5 67 C39 77.5 48.5 80.5 56.5 80.5 C68.5 80.5 76.5 70.5 76.5 56.1 C76.5 43 70 33.6 61.5 33.6 C54.5 33.6 49.5 39.9 49.5 48.4 C49.5 53.6 51 57.4 53.5 61.1" stroke="#fff" stroke-width="11.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>rev<b>U</b></span></div>
           <div class="boot-bar" style="height:34px;margin-top:28px"></div>
           <div class="boot-bar" style="height:14px;width:70%;margin-top:24px"></div>
           <div class="boot-bar" style="height:14px;width:60%;margin-top:14px"></div>

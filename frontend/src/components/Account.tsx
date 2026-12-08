@@ -3,7 +3,7 @@ import { useAuth, useClerk, useUser } from '@clerk/react'
 import { useAuthState } from '../lib/auth-context'
 
 const signInClass = 'rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-600'
-const item = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-ink no-underline hover:bg-mist'
+const item = 'flex w-full items-center rounded-[10px] px-3 py-2 text-left text-[13.5px] font-semibold text-[#13111E] no-underline hover:bg-[#F6F4FF]'
 
 /** bhusku's own sign-in, coming back to this page afterwards. */
 function bhusku(page: 'sign-in' | 'sign-up') {
@@ -46,23 +46,26 @@ function AvatarMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#8879EC,#6F62D9)] text-[13px] font-bold text-white ring-2 ring-white transition-shadow hover:ring-brand/30"
+        className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#8879EC,#6F62D9)] text-[13px] font-bold text-white ring-2 ring-white transition-shadow hover:ring-[#E4DFFA]"
       >
         {user?.hasImage ? <img src={user.imageUrl} alt="" className="h-full w-full object-cover" /> : initials}
       </button>
       {open && (
-        <div role="menu" className="revu-in absolute right-0 top-11 z-50 w-68 rounded-2xl border border-line bg-white p-2 shadow-lift">
+        <div role="menu" className="absolute right-0 top-12 z-[210] w-[260px] rounded-[16px] border border-[#EFEBFF] bg-white p-2 shadow-[0_20px_60px_-20px_rgba(19,17,30,0.35)]">
           <div className="px-3 pb-3 pt-2">
-            <p className="truncate text-sm font-bold text-ink">{name || 'Your account'}</p>
-            {email && <p className="truncate text-xs text-subtle">{email}</p>}
+            <p className="truncate text-[14px] font-bold text-[#13111E]">{name || 'Your account'}</p>
+            {email && <p className="truncate text-[12.5px] text-[#8A86A8]">{email}</p>}
           </div>
-          <div className="border-t border-line pt-1.5">
+          <div className="border-t border-[#F1EEFA] pt-1.5">
+            <a role="menuitem" href="https://bhusku.com/account" className={item}>
+              Your apps
+            </a>
             <a role="menuitem" href="https://bhusku.com/account?tab=settings" className={item}>
               Account settings
             </a>
           </div>
-          <div className="mt-1.5 border-t border-line pt-1.5">
-            <button role="menuitem" type="button" className={`${item} text-muted`} onClick={() => void signOut({ redirectUrl: '/' })}>
+          <div className="mt-1.5 border-t border-[#F1EEFA] pt-1.5">
+            <button role="menuitem" type="button" className={`${item} text-[#6B6785]`} onClick={() => void signOut({ redirectUrl: '/' })}>
               Sign out
             </button>
           </div>
