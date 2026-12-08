@@ -383,10 +383,6 @@ export function Shell() {
           ))}
         </nav>
 
-        <div className={`flex shrink-0 items-center border-t border-line py-2.5 ${wide ? 'gap-2 px-3' : 'flex-col justify-center gap-2'}`}>
-          <Account />
-          {wide && <span className="truncate text-xs text-subtle">by bhusku</span>}
-        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -399,6 +395,13 @@ export function Shell() {
             <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="grid size-10 place-items-center rounded-lg border border-line text-muted">
               <Icon name="menu" size={19} />
             </button>
+            <Account />
+          </div>
+        )}
+        {/* The account sits at the top right, as in every bhusku app; the bar lines up with the menu's top. */}
+        {!narrow && (
+          <div className="flex h-14 shrink-0 items-center justify-end border-b border-line bg-white px-5 print:hidden">
+            <Account />
           </div>
         )}
         {/* With the menu collapsed, a page takes the room it gave up: the page-wide containers lose their cap. */}
