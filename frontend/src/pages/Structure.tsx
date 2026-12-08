@@ -1,6 +1,7 @@
 import { useRouterState } from '@tanstack/react-router'
 import { Loading } from '../components/Loading'
 import { ClassesTable } from './structure/ClassesTable'
+import { SubjectsSetup } from './structure/SubjectsSetup'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { listStructure, type Branch, type Level, type Section, type Staff, type StructurePath, type Subject, type SubjectGroup, type Year } from '../api/client'
@@ -158,54 +159,12 @@ export function Structure() {
 
         {tab === 'subjects' && (
           <>
-            <Block title={t('course.subject', { count: 2 })}>
-              <EditableList
-                orgId={orgId}
-                path="subjects"
-                canEdit={canEdit}
-                noun={t('course.subject', { lower: true })}
-                empty={`No ${t('course.subject', { count: 2, lower: true })} yet.`}
-                cols={[
-                  nameCol(),
-                  { key: 'code', label: 'Code', kind: 'text', width: '8rem' },
-                  {
-                    key: 'kind',
-                    label: 'Type',
-                    kind: 'select',
-                    required: true,
-                    options: [
-                      { value: 'academic', label: 'Academic' },
-                      { value: 'co_curricular', label: 'Co-curricular' },
-                    ],
-                  },
-                ]}
-              />
-            </Block>
-            <Block
-              title={`${t('course.subject', { count: 2 })} of each ${t('group.level', { lower: true })}`}
-              tools={levelOptions.length > 0 && <Picker label={t('group.level')} value={levelId} options={levelOptions} onChange={setLevel} />}
-            >
-              {levelId ? (
-                <EditableList
-                  key={levelId}
-                  orgId={orgId}
-                  path="level-subjects"
-                  scope={{ levelId }}
-                  canEdit={canEdit}
-                  noun={t('course.subject', { lower: true })}
-                  empty={`No ${t('course.subject', { count: 2, lower: true })} for this ${t('group.level', { lower: true })} yet.`}
-                  cols={[
-                    { key: 'subjectId', label: t('course.subject'), kind: 'select', required: true, options: subjectOptions },
-                    { key: 'optional', label: 'Elective', kind: 'checkbox', show: (i) => (i.optional ? 'Elective' : 'Everyone') },
-                    { key: 'applicability', label: 'Who takes it', kind: 'text', readOnly: true, show: (i) => (i.applicability === 'selected' ? 'Those who choose it' : 'Everyone') },
-                  ]}
-                />
-              ) : (
-                <p className="text-sm text-muted">Add {withArticle(t('group.level', { lower: true }))} first.</p>
-              )}
-            </Block>
+            <SubjectsSetup orgId={orgId} canEdit={canEdit} levels={levels} subjects={subjects} />
             {levelId && (
-              <Block title={`${t('course.subject')} groups of this ${t('group.level', { lower: true })}`}>
+              <Block
+                title={`${t('course.subject')} groups`}
+                tools={levelOptions.length > 0 && <Picker label={t('group.level')} value={levelId} options={levelOptions} onChange={setLevel} />}
+              >
                 <p className="max-w-2xl text-sm text-muted">
                   A group such as Second language holds the options a {t('person.student', { lower: true })} chooses from. A {t('course.subject', { lower: true })} in no
                   group is taken by everyone.

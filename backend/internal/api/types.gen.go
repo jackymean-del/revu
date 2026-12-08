@@ -2938,18 +2938,21 @@ type AnalysisSummaryAccess string
 // Assessment defines model for Assessment.
 type Assessment struct {
 	// EntryMode total is one mark per student; sections is one per paper section.
-	EntryMode  AssessmentEntryMode `json:"entryMode"`
-	HeldOn     string              `json:"heldOn,omitempty"`
-	Id         string              `json:"id"`
-	Kind       string              `json:"kind"`
-	LevelId    string              `json:"levelId"`
-	Parts      []AssessmentPart    `json:"parts"`
-	PeriodId   string              `json:"periodId"`
-	SectionIds []string            `json:"sectionIds"`
-	Status     AssessmentStatus    `json:"status"`
-	SubjectId  string              `json:"subjectId"`
-	Title      string              `json:"title"`
-	YearId     string              `json:"yearId"`
+	EntryMode AssessmentEntryMode `json:"entryMode"`
+
+	// ExamId The exam this paper belongs to, if any.
+	ExamId     string           `json:"examId,omitempty"`
+	HeldOn     string           `json:"heldOn,omitempty"`
+	Id         string           `json:"id"`
+	Kind       string           `json:"kind"`
+	LevelId    string           `json:"levelId"`
+	Parts      []AssessmentPart `json:"parts"`
+	PeriodId   string           `json:"periodId"`
+	SectionIds []string         `json:"sectionIds"`
+	Status     AssessmentStatus `json:"status"`
+	SubjectId  string           `json:"subjectId"`
+	Title      string           `json:"title"`
+	YearId     string           `json:"yearId"`
 }
 
 // AssessmentEntryMode total is one mark per student; sections is one per paper section.
@@ -3272,6 +3275,12 @@ type ChoiceImportReport struct {
 	Unchanged int             `json:"unchanged"`
 }
 
+// ChoiceOverview defines model for ChoiceOverview.
+type ChoiceOverview struct {
+	Sections []SectionCount `json:"sections"`
+	Taking   []SubjectCount `json:"taking"`
+}
+
 // ChoiceResult defines model for ChoiceResult.
 type ChoiceResult struct {
 	// Assigned Students given a first choice.
@@ -3402,6 +3411,23 @@ type EvidenceOp struct {
 	Value Decimal `json:"value,omitempty"`
 }
 
+// Exam defines model for Exam.
+type Exam struct {
+	// Drafts Papers not yet published.
+	Drafts int    `json:"drafts"`
+	Id     string `json:"id"`
+
+	// Kind How it counts in results: periodic_test, midterm or term_end.
+	Kind string `json:"kind"`
+
+	// KindName The institution's own word for the kind, such as Unit test.
+	KindName  string `json:"kindName"`
+	Name      string `json:"name"`
+	Papers    int    `json:"papers"`
+	PeriodId  string `json:"periodId"`
+	RemovedAt string `json:"removedAt,omitempty"`
+}
+
 // ExamFocus defines model for ExamFocus.
 type ExamFocus struct {
 	DefaultAssessmentId string `json:"defaultAssessmentId"`
@@ -3412,6 +3438,15 @@ type ExamFocus struct {
 
 	// HiddenPeriods Terms teachers do not see.
 	HiddenPeriods []string `json:"hiddenPeriods"`
+}
+
+// ExamInput defines model for ExamInput.
+type ExamInput struct {
+	// Kind periodic_test, midterm or term_end.
+	Kind     string `json:"kind"`
+	KindName string `json:"kindName"`
+	Name     string `json:"name"`
+	PeriodId string `json:"periodId"`
 }
 
 // FamilyAccount defines model for FamilyAccount.
@@ -5135,6 +5170,47 @@ type RollNumbers struct {
 	SectionId string `json:"sectionId"`
 }
 
+// ScheduleInput defines model for ScheduleInput.
+type ScheduleInput struct {
+	Papers []SchedulePaperInput `json:"papers"`
+}
+
+// SchedulePaper defines model for SchedulePaper.
+type SchedulePaper struct {
+	AssessmentId string `json:"assessmentId"`
+	EntryMode    string `json:"entryMode"`
+	HeldOn       string `json:"heldOn,omitempty"`
+	LevelId      string `json:"levelId"`
+
+	// Marked A mark has been entered.
+	Marked bool `json:"marked"`
+
+	// MarksBy How marks are entered now that a question set is final; empty before.
+	MarksBy string `json:"marksBy"`
+
+	// MarksPlan How marks will be entered once a question set is final.
+	MarksPlan string `json:"marksPlan"`
+
+	// MaxMarks The paper's total marks.
+	MaxMarks   string `json:"maxMarks"`
+	PaperFinal bool   `json:"paperFinal"`
+
+	// Status draft until published, then open, or locked.
+	Status    string `json:"status"`
+	SubjectId string `json:"subjectId"`
+}
+
+// SchedulePaperInput defines model for SchedulePaperInput.
+type SchedulePaperInput struct {
+	HeldOn  string `json:"heldOn,omitempty"`
+	LevelId string `json:"levelId"`
+
+	// MarksPlan questions, bits, sections or total.
+	MarksPlan string `json:"marksPlan,omitempty"`
+	MaxMarks  string `json:"maxMarks"`
+	SubjectId string `json:"subjectId"`
+}
+
 // Scheme defines model for Scheme.
 type Scheme struct {
 	Board string `json:"board,omitempty"`
@@ -5468,6 +5544,12 @@ type Section struct {
 	YearId    string `json:"yearId"`
 }
 
+// SectionCount defines model for SectionCount.
+type SectionCount struct {
+	SectionId string `json:"sectionId"`
+	Students  int    `json:"students"`
+}
+
 // SectionInput defines model for SectionInput.
 type SectionInput struct {
 	BranchId string `json:"branchId"`
@@ -5757,6 +5839,13 @@ type SubjectChoiceInput struct {
 	StudentIds    []string `json:"studentIds"`
 
 	// SubjectId One of the group's options.
+	SubjectId string `json:"subjectId"`
+}
+
+// SubjectCount defines model for SubjectCount.
+type SubjectCount struct {
+	SectionId string `json:"sectionId"`
+	Students  int    `json:"students"`
 	SubjectId string `json:"subjectId"`
 }
 
@@ -6125,6 +6214,9 @@ type ListAssessmentsParams struct {
 	// SectionId Only those covering this section.
 	SectionId string `form:"sectionId,omitempty" json:"sectionId,omitempty"`
 
+	// ExamId Only papers of this exam.
+	ExamId string `form:"examId,omitempty" json:"examId,omitempty"`
+
 	// PeriodId Only those in this period.
 	PeriodId string `form:"periodId,omitempty" json:"periodId,omitempty"`
 
@@ -6224,6 +6316,12 @@ type CreatePaperParams struct {
 
 // SetParticipationParams defines parameters for SetParticipation.
 type SetParticipationParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// PublishAssessmentParams defines parameters for PublishAssessment.
+type PublishAssessmentParams struct {
 	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
 	XOrgId OrgId `json:"X-Org-Id"`
 }
@@ -6423,6 +6521,60 @@ type GetExamFocusParams struct {
 
 // PutExamFocusParams defines parameters for PutExamFocus.
 type PutExamFocusParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// ListExamsParams defines parameters for ListExams.
+type ListExamsParams struct {
+	// IncludeRemoved Also list removed items, so they can be restored.
+	IncludeRemoved IncludeRemoved `form:"includeRemoved,omitempty" json:"includeRemoved,omitempty"`
+
+	// PeriodId Only exams of this term.
+	PeriodId string `form:"periodId,omitempty" json:"periodId,omitempty"`
+
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// CreateExamParams defines parameters for CreateExam.
+type CreateExamParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// RemoveExamParams defines parameters for RemoveExam.
+type RemoveExamParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// UpdateExamParams defines parameters for UpdateExam.
+type UpdateExamParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// PublishExamParams defines parameters for PublishExam.
+type PublishExamParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// RestoreExamParams defines parameters for RestoreExam.
+type RestoreExamParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// GetExamScheduleParams defines parameters for GetExamSchedule.
+type GetExamScheduleParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
+// PutExamScheduleParams defines parameters for PutExamSchedule.
+type PutExamScheduleParams struct {
 	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
 	XOrgId OrgId `json:"X-Org-Id"`
 }
@@ -7485,6 +7637,14 @@ type ImportSubjectChoicesParams struct {
 // ImportSubjectChoicesMultipartBodyApply defines parameters for ImportSubjectChoices.
 type ImportSubjectChoicesMultipartBodyApply string
 
+// GetChoiceOverviewParams defines parameters for GetChoiceOverview.
+type GetChoiceOverviewParams struct {
+	YearId string `form:"yearId" json:"yearId"`
+
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
 // EndSubjectChoiceParams defines parameters for EndSubjectChoice.
 type EndSubjectChoiceParams struct {
 	// On The day to read choices on; today, kept inside the year, when left out.
@@ -7820,6 +7980,15 @@ type UpdateEnrolmentJSONRequestBody = EnrolmentInput
 
 // PutExamFocusJSONRequestBody defines body for PutExamFocus for application/json ContentType.
 type PutExamFocusJSONRequestBody = ExamFocus
+
+// CreateExamJSONRequestBody defines body for CreateExam for application/json ContentType.
+type CreateExamJSONRequestBody = ExamInput
+
+// UpdateExamJSONRequestBody defines body for UpdateExam for application/json ContentType.
+type UpdateExamJSONRequestBody = ExamInput
+
+// PutExamScheduleJSONRequestBody defines body for PutExamSchedule for application/json ContentType.
+type PutExamScheduleJSONRequestBody = ScheduleInput
 
 // IssueFamilyAccountsJSONRequestBody defines body for IssueFamilyAccounts for application/json ContentType.
 type IssueFamilyAccountsJSONRequestBody IssueFamilyAccountsJSONBody

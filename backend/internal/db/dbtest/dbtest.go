@@ -87,7 +87,7 @@ var tenantTables = []string{
 	"holistic_insights", "scholar_previous", "holistic_notes", "holistic_voices", "holistic_ratings",
 	"paper_assignments", "paper_items", "paper_sections", "papers", "questions", "blueprint_cells", "blueprint_rows", "blueprints",
 	"group_members", "part_tags", "learning_outcomes", "lessons", "competencies", "reteach_marks", "report_run_items", "report_runs", "report_template_versions", "report_templates", "branding_versions", "computed_results", "scheme_assignments", "schemes", "sync_outbox_receipts", "layout_sort_rules", "layout_items", "layout_profiles", "result_stale_intents",
-	"assessment_participation", "evidence_history", "evidence", "bulk_writes", "assessment_parts", "assessment_scopes", "assessments",
+	"assessment_participation", "evidence_history", "evidence", "bulk_writes", "assessment_parts", "assessment_scopes", "assessments", "exams",
 	"student_subject_choices", "subject_group_options", "subject_groups",
 	"invitations", "import_jobs", "audit_log", "feature_flags", "terminology", "memberships", "teaching_assignments",
 	"family_messages", "family_sessions", "family_accounts", "enrolments", "guardians", "students", "staff", "level_subjects", "subjects", "sections",
@@ -142,6 +142,7 @@ func SeedOrg(t *testing.T, owner *pgxpool.Pool, name string) Org {
 	one(`INSERT INTO level_subjects (org_id, level_id, subject_id) VALUES ($1, $2, $3) RETURNING id`, o.ID, o.LevelID, language)
 	one(`INSERT INTO student_subject_choices (org_id, student_id, year_id, group_id, subject_id, effective_from, source) VALUES ($1, $2, $3, $4, $5, '2026-04-01', 'manual') RETURNING id`,
 		o.ID, o.StudentID, o.YearID, o.GroupID, language)
+	one(`INSERT INTO exams (org_id, period_id, name, kind, kind_name) VALUES ($1, $2, 'Half yearly', 'midterm', 'Half yearly') RETURNING id`, o.ID, o.PeriodID)
 	o.AssessmentID = one(`INSERT INTO assessments (org_id, year_id, period_id, level_id, subject_id, title, entry_mode) VALUES ($1, $2, $3, $4, $5, 'Unit test 1', 'total') RETURNING id`,
 		o.ID, o.YearID, o.PeriodID, o.LevelID, o.SubjectID)
 	one(`INSERT INTO assessment_scopes (org_id, assessment_id, section_id) VALUES ($1, $2, $3) RETURNING section_id`, o.ID, o.AssessmentID, o.SectionID)

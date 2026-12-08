@@ -24,6 +24,7 @@ import (
 	"github.com/jackymean-del/revu/internal/config"
 	"github.com/jackymean-del/revu/internal/dashboard"
 	"github.com/jackymean-del/revu/internal/evidence"
+	"github.com/jackymean-del/revu/internal/exam"
 	"github.com/jackymean-del/revu/internal/focus"
 	"github.com/jackymean-del/revu/internal/handlers"
 	"github.com/jackymean-del/revu/internal/holistic"
@@ -122,6 +123,7 @@ func New(cfg config.Config, d Deps) *fiber.App {
 	setup.Routes(inOrg)
 	dashboard.Routes(inOrg)
 	choices.Routes(inOrg)
+	exam.Routes(inOrg)
 	assessment.Routes(inOrg)
 	focus.Routes(inOrg)
 	evidence.Routes(inOrg)

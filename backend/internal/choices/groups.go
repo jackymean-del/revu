@@ -24,6 +24,7 @@ import (
 func Routes(g fiber.Router) {
 	groups.Routes(g)
 	options.Routes(g)
+	g.Get("/subject-choices/overview", overview)
 	g.Get("/subject-choices", listChoices)
 	g.Post("/subject-choices", assignChoices)
 	g.Post("/subject-choices/copy", copyChoices)

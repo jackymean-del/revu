@@ -2378,6 +2378,28 @@ paths:
           description: Ended.
         default:
           $ref: "#/components/responses/Problem"
+  /v1/subject-choices/overview:
+    get:
+      operationId: getChoiceOverview
+      summary: For leaders, every section of a year with its students and how many take each chosen subject today.
+      tags: [choices]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - name: yearId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Counts per section and subject.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChoiceOverview"
+        default:
+          $ref: "#/components/responses/Problem"
   /v1/subject-choices/copy:
     post:
       operationId: copySubjectChoices
@@ -2456,6 +2478,181 @@ paths:
                 $ref: "#/components/schemas/ChoiceCompleteness"
         default:
           $ref: "#/components/responses/Problem"
+  /v1/exams:
+    get:
+      operationId: listExams
+      summary: Every exam (Unit test 1, Half yearly, ...) with its term, kind and how many papers it has and how many wait unpublished.
+      tags: [exams]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/IncludeRemoved"
+        - name: periodId
+          in: query
+          description: Only exams of this term.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The list.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Exam"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createExam
+      summary: Add an exam to a term.
+      tags: [exams]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExamInput"
+      responses:
+        "201":
+          description: Added.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/exams/{id}:
+    put:
+      operationId: updateExam
+      summary: Change an exam's name or kind; its papers follow. An exam with papers stays in its term.
+      tags: [exams]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExamInput"
+      responses:
+        "200":
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: removeExam
+      summary: Remove an exam. It can be restored; refused while it has papers.
+      tags: [exams]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Removed.
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/exams/{id}/restore:
+    post:
+      operationId: restoreExam
+      summary: Bring back a removed exam.
+      tags: [exams]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Restored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/exams/{id}/schedule:
+    get:
+      operationId: getExamSchedule
+      summary: The exam's papers, one per level and subject, by day.
+      tags: [exams]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: The papers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SchedulePaper"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: putExamSchedule
+      summary: Set papers of the exam. A new level and subject becomes a draft paper for every section of the level; one already there takes the new day, total marks and how marks will be entered. Papers left out stay.
+      tags: [exams]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleInput"
+      responses:
+        "200":
+          description: The papers now.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SchedulePaper"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/exams/{id}/publish:
+    post:
+      operationId: publishExam
+      summary: Publish every draft paper of the exam, so marks can be entered.
+      tags: [exams]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: How many were published.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Changed"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/assessments/{id}/publish:
+    post:
+      operationId: publishAssessment
+      summary: Publish one draft paper, so marks can be entered.
+      tags: [exams]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Published.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Changed"
+        default:
+          $ref: "#/components/responses/Problem"
   /v1/assessments:
     get:
       operationId: listAssessments
@@ -2466,6 +2663,12 @@ paths:
         - name: sectionId
           in: query
           description: Only those covering this section.
+          schema:
+            type: string
+            format: uuid
+        - name: examId
+          in: query
+          description: Only papers of this exam.
           schema:
             type: string
             format: uuid
@@ -6545,6 +6748,146 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ImportProblem"
+    Exam:
+      type: object
+      required: [id, periodId, name, kind, kindName, papers, drafts]
+      properties:
+        id:
+          type: string
+          format: uuid
+        periodId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+          description: "How it counts in results: periodic_test, midterm or term_end."
+        kindName:
+          type: string
+          description: The institution's own word for the kind, such as Unit test.
+        papers:
+          type: integer
+        drafts:
+          type: integer
+          description: Papers not yet published.
+        removedAt:
+          type: string
+          format: date-time
+    ExamInput:
+      type: object
+      additionalProperties: false
+      required: [periodId, name, kind, kindName]
+      properties:
+        periodId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 80
+        kind:
+          type: string
+          description: periodic_test, midterm or term_end.
+        kindName:
+          type: string
+          maxLength: 40
+    SchedulePaper:
+      type: object
+      required: [assessmentId, levelId, subjectId, status, entryMode, maxMarks, marksBy, marksPlan, paperFinal, marked]
+      properties:
+        assessmentId:
+          type: string
+          format: uuid
+        levelId:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        heldOn:
+          type: string
+          format: date
+        status:
+          type: string
+          description: draft until published, then open, or locked.
+        entryMode:
+          type: string
+        maxMarks:
+          type: string
+          description: The paper's total marks.
+        marksBy:
+          type: string
+          description: How marks are entered now that a question set is final; empty before.
+        marksPlan:
+          type: string
+          description: How marks will be entered once a question set is final.
+        paperFinal:
+          type: boolean
+        marked:
+          type: boolean
+          description: A mark has been entered.
+    ScheduleInput:
+      type: object
+      additionalProperties: false
+      required: [papers]
+      properties:
+        papers:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/SchedulePaperInput"
+    SchedulePaperInput:
+      type: object
+      additionalProperties: false
+      required: [levelId, subjectId, maxMarks]
+      properties:
+        levelId:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        heldOn:
+          type: string
+          format: date
+        maxMarks:
+          type: string
+        marksPlan:
+          type: string
+          description: questions, bits, sections or total.
+    ChoiceOverview:
+      type: object
+      required: [sections, taking]
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/SectionCount"
+        taking:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectCount"
+    SectionCount:
+      type: object
+      required: [sectionId, students]
+      properties:
+        sectionId:
+          type: string
+          format: uuid
+        students:
+          type: integer
+    SubjectCount:
+      type: object
+      required: [sectionId, subjectId, students]
+      properties:
+        sectionId:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        students:
+          type: integer
     ChoiceCompleteness:
       type: object
       required: [sectionId, on, students, groups]
@@ -6683,6 +7026,10 @@ components:
           type: string
           enum: [total, sections]
           description: total is one mark per student; sections is one per paper section.
+        examId:
+          type: string
+          format: uuid
+          description: The exam this paper belongs to, if any.
         status:
           type: string
           enum: [draft, published, open, locked]

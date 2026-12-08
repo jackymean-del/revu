@@ -57,6 +57,7 @@ export type Year = components['schemas']['Year']
 export type Level = components['schemas']['Level']
 export type Section = components['schemas']['Section']
 export type Subject = components['schemas']['Subject']
+export type LevelSubject = components['schemas']['LevelSubject']
 export type TeachingAssignment = components['schemas']['TeachingAssignment']
 export type Staff = components['schemas']['Staff']
 export type Student = components['schemas']['Student']
@@ -207,6 +208,9 @@ export const assignSubjectChoices = (orgId: string, body: components['schemas'][
 export const endSubjectChoice = (orgId: string, id: string, on: string) =>
   call<void>(`/v1/subject-choices/${id}?${new URLSearchParams(on ? { on } : {})}`, { orgId, method: 'DELETE' })
 
+export type ChoiceOverview = components['schemas']['ChoiceOverview']
+export const getChoiceOverview = (orgId: string, yearId: string, signal?: AbortSignal) =>
+  call<ChoiceOverview>(`/v1/subject-choices/overview?${new URLSearchParams({ yearId })}`, { orgId, signal })
 export const copySubjectChoices = (orgId: string, sectionId: string) => call<ChoiceResult>('/v1/subject-choices/copy', { orgId, method: 'POST', body: { sectionId } })
 
 /** Reads choices from a file; nothing changes unless apply is true. */
@@ -218,7 +222,6 @@ export async function importSubjectChoices(orgId: string, file: File, apply: boo
 }
 
 export type Assessment = components['schemas']['Assessment']
-export type AssessmentInput = components['schemas']['AssessmentInput']
 export type MarksGridData = components['schemas']['MarksGrid']
 export type GridCellData = components['schemas']['GridCell']
 export type EvidenceOp = components['schemas']['EvidenceOp']
@@ -236,7 +239,20 @@ export type Period = components['schemas']['Period']
 export const listAssessments = (orgId: string, params: Record<string, string>, signal?: AbortSignal) =>
   call<Assessment[]>(`/v1/assessments?${new URLSearchParams(params)}`, { orgId, signal })
 
-export const createAssessment = (orgId: string, body: AssessmentInput) => call<Assessment>('/v1/assessments', { orgId, method: 'POST', body })
+export const removeAssessment = (orgId: string, id: string) => call<void>(`/v1/assessments/${id}`, { orgId, method: 'DELETE' })
+export type Exam = components['schemas']['Exam']
+export type ExamInput = components['schemas']['ExamInput']
+export type SchedulePaper = components['schemas']['SchedulePaper']
+export type SchedulePaperInput = components['schemas']['SchedulePaperInput']
+export const listExams = (orgId: string, signal?: AbortSignal) => call<Exam[]>('/v1/exams', { orgId, signal })
+export const createExam = (orgId: string, body: ExamInput) => call<Exam>('/v1/exams', { orgId, method: 'POST', body })
+export const updateExam = (orgId: string, id: string, body: ExamInput) => call<Exam>(`/v1/exams/${id}`, { orgId, method: 'PUT', body })
+export const removeExam = (orgId: string, id: string) => call<void>(`/v1/exams/${id}`, { orgId, method: 'DELETE' })
+export const getExamSchedule = (orgId: string, id: string, signal?: AbortSignal) => call<SchedulePaper[]>(`/v1/exams/${id}/schedule`, { orgId, signal })
+export const putExamSchedule = (orgId: string, id: string, papers: SchedulePaperInput[]) =>
+  call<SchedulePaper[]>(`/v1/exams/${id}/schedule`, { orgId, method: 'PUT', body: { papers } })
+export const publishExam = (orgId: string, id: string) => call<components['schemas']['Changed']>(`/v1/exams/${id}/publish`, { orgId, method: 'POST' })
+export const publishAssessment = (orgId: string, id: string) => call<components['schemas']['Changed']>(`/v1/assessments/${id}/publish`, { orgId, method: 'POST' })
 
 export type ExamFocus = components['schemas']['ExamFocus']
 export const getExamFocus = (orgId: string, signal?: AbortSignal) => call<ExamFocus>('/v1/exam-focus', { orgId, signal })

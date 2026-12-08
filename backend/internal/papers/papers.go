@@ -687,14 +687,19 @@ func finalisePaper(c fiber.Ctx) error {
 	}
 	m, _ := tenant.MemberFrom(c)
 	var marked, partsSet bool
-	var marksBy string
+	var marksBy, plan string
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM evidence WHERE assessment_id = $1::uuid AND state <> 'pending'),
 		EXISTS (SELECT 1 FROM papers WHERE assessment_id = $1::uuid AND status = 'final'),
-		coalesce((SELECT marks_by FROM assessments WHERE id = $1::uuid), '')`, a.id).Scan(&marked, &partsSet, &marksBy); err != nil {
+		coalesce((SELECT marks_by FROM assessments WHERE id = $1::uuid), ''),
+		coalesce((SELECT marks_plan FROM assessments WHERE id = $1::uuid), '')`, a.id).Scan(&marked, &partsSet, &marksBy, &plan); err != nil {
 		return err
 	}
 	if !marked && !partsSet {
-		marksBy = "questions"
+		// As planned on the exam's schedule, else one a question.
+		marksBy = plan
+		if marksBy == "" {
+			marksBy = "questions"
+		}
 		if err := layParts(ctx, tx, m.OrgID, a.id, p.ID, marksBy); err != nil {
 			return err
 		}

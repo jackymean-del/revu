@@ -63,7 +63,7 @@ func load(ctx context.Context, tx pgx.Tx, id string) (api.Assessment, error) {
 func loadMany(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]api.Assessment, error) {
 	var b pgx.Batch
 	b.Queue(`
-		SELECT id::text, year_id::text, period_id::text, level_id::text, subject_id::text, title, kind, entry_mode, status::text, coalesce(held_on::text, ''),
+		SELECT id::text, year_id::text, period_id::text, level_id::text, subject_id::text, title, kind, entry_mode, status::text, coalesce(held_on::text, ''), coalesce(exam_id::text, ''),
 		       coalesce((SELECT array_agg(section_id::text ORDER BY section_id) FROM assessment_scopes WHERE assessment_id = a.id), '{}')
 		  FROM assessments a WHERE deleted_at IS NULL AND `+where+` ORDER BY created_at DESC LIMIT 200`, args...)
 	b.Queue(`
@@ -78,7 +78,7 @@ func loadMany(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]api.
 		return nil, err
 	}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (a api.Assessment, err error) {
-		err = r.Scan(&a.Id, &a.YearId, &a.PeriodId, &a.LevelId, &a.SubjectId, &a.Title, &a.Kind, &a.EntryMode, &a.Status, &a.HeldOn, &a.SectionIds)
+		err = r.Scan(&a.Id, &a.YearId, &a.PeriodId, &a.LevelId, &a.SubjectId, &a.Title, &a.Kind, &a.EntryMode, &a.Status, &a.HeldOn, &a.ExamId, &a.SectionIds)
 		a.Parts = []api.AssessmentPart{}
 		return a, err
 	})
@@ -139,6 +139,7 @@ func list(c fiber.Ctx) error {
 	for param, sql := range map[string]string{
 		"sectionId": "id IN (SELECT assessment_id FROM assessment_scopes WHERE section_id = $%d::uuid)",
 		"periodId":  "period_id = $%d::uuid",
+		"examId":    "exam_id = $%d::uuid",
 	} {
 		if v := c.Query(param); v != "" {
 			if !records.UUIDShape.MatchString(v) {

@@ -1384,6 +1384,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/subject-choices/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** For leaders, every section of a year with its students and how many take each chosen subject today. */
+        get: operations["getChoiceOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/subject-choices/copy": {
         parameters: {
             query?: never;
@@ -1429,6 +1446,111 @@ export interface paths {
         get: operations["getChoiceCompleteness"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every exam (Unit test 1, Half yearly, ...) with its term, kind and how many papers it has and how many wait unpublished. */
+        get: operations["listExams"];
+        put?: never;
+        /** Add an exam to a term. */
+        post: operations["createExam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an exam's name or kind; its papers follow. An exam with papers stays in its term. */
+        put: operations["updateExam"];
+        post?: never;
+        /** Remove an exam. It can be restored; refused while it has papers. */
+        delete: operations["removeExam"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exams/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring back a removed exam. */
+        post: operations["restoreExam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exams/{id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The exam's papers, one per level and subject, by day. */
+        get: operations["getExamSchedule"];
+        /** Set papers of the exam. A new level and subject becomes a draft paper for every section of the level; one already there takes the new day, total marks and how marks will be entered. Papers left out stay. */
+        put: operations["putExamSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exams/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish every draft paper of the exam, so marks can be entered. */
+        post: operations["publishExam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessments/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish one draft paper, so marks can be entered. */
+        post: operations["publishAssessment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3779,6 +3901,82 @@ export interface components {
             applied: boolean;
             problems: components["schemas"]["ImportProblem"][];
         };
+        Exam: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            periodId: string;
+            name: string;
+            /** @description How it counts in results: periodic_test, midterm or term_end. */
+            kind: string;
+            /** @description The institution's own word for the kind, such as Unit test. */
+            kindName: string;
+            papers: number;
+            /** @description Papers not yet published. */
+            drafts: number;
+            /** Format: date-time */
+            removedAt?: string;
+        };
+        ExamInput: {
+            /** Format: uuid */
+            periodId: string;
+            name: string;
+            /** @description periodic_test, midterm or term_end. */
+            kind: string;
+            kindName: string;
+        };
+        SchedulePaper: {
+            /** Format: uuid */
+            assessmentId: string;
+            /** Format: uuid */
+            levelId: string;
+            /** Format: uuid */
+            subjectId: string;
+            /** Format: date */
+            heldOn?: string;
+            /** @description draft until published, then open, or locked. */
+            status: string;
+            entryMode: string;
+            /** @description The paper's total marks. */
+            maxMarks: string;
+            /** @description How marks are entered now that a question set is final; empty before. */
+            marksBy: string;
+            /** @description How marks will be entered once a question set is final. */
+            marksPlan: string;
+            paperFinal: boolean;
+            /** @description A mark has been entered. */
+            marked: boolean;
+        };
+        ScheduleInput: {
+            papers: components["schemas"]["SchedulePaperInput"][];
+        };
+        SchedulePaperInput: {
+            /** Format: uuid */
+            levelId: string;
+            /** Format: uuid */
+            subjectId: string;
+            /** Format: date */
+            heldOn?: string;
+            maxMarks: string;
+            /** @description questions, bits, sections or total. */
+            marksPlan?: string;
+        };
+        ChoiceOverview: {
+            sections: components["schemas"]["SectionCount"][];
+            taking: components["schemas"]["SubjectCount"][];
+        };
+        SectionCount: {
+            /** Format: uuid */
+            sectionId: string;
+            students: number;
+        };
+        SubjectCount: {
+            /** Format: uuid */
+            sectionId: string;
+            /** Format: uuid */
+            subjectId: string;
+            students: number;
+        };
         ChoiceCompleteness: {
             /** Format: uuid */
             sectionId: string;
@@ -3861,6 +4059,11 @@ export interface components {
              * @enum {string}
              */
             entryMode: "total" | "sections";
+            /**
+             * Format: uuid
+             * @description The exam this paper belongs to, if any.
+             */
+            examId?: string;
             /** @enum {string} */
             status: "draft" | "published" | "open" | "locked";
             /** Format: date */
@@ -8730,6 +8933,32 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getChoiceOverview: {
+        parameters: {
+            query: {
+                yearId: string;
+            };
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts per section and subject. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChoiceOverview"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     copySubjectChoices: {
         parameters: {
             query?: never;
@@ -8826,11 +9055,258 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listExams: {
+        parameters: {
+            query?: {
+                /** @description Also list removed items, so they can be restored. */
+                includeRemoved?: components["parameters"]["IncludeRemoved"];
+                /** @description Only exams of this term. */
+                periodId?: string;
+            };
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exam"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createExam: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamInput"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exam"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateExam: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamInput"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exam"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeExam: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    restoreExam: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exam"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getExamSchedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The papers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulePaper"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putExamSchedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleInput"];
+            };
+        };
+        responses: {
+            /** @description The papers now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulePaper"][];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    publishExam: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many were published. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Changed"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    publishAssessment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Changed"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     listAssessments: {
         parameters: {
             query?: {
                 /** @description Only those covering this section. */
                 sectionId?: string;
+                /** @description Only papers of this exam. */
+                examId?: string;
                 /** @description Only those in this period. */
                 periodId?: string;
             };
