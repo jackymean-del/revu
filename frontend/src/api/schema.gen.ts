@@ -183,6 +183,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/periods/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put the terms of a year in the order given. */
+        put: operations["orderPeriods"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/periods/{id}": {
         parameters: {
             query?: never;
@@ -3186,27 +3203,33 @@ export interface components {
             /** @description For example term or semester. Defaults to term. */
             kind?: string;
             /** Format: date */
-            startsOn: string;
+            startsOn?: string;
             /** Format: date */
-            endsOn: string;
+            endsOn?: string;
             /**
              * Format: date-time
              * @description Set when removed; absent while in use.
              */
             removedAt?: string;
         };
+        PeriodOrder: {
+            /** Format: uuid */
+            yearId: string;
+            /** @description Every live term of the year, first to last. */
+            ids: string[];
+        };
         PeriodInput: {
             /** Format: uuid */
             yearId: string;
             name: string;
-            /** @description Order within the year. */
-            seq: number;
+            /** @description Order within the year; leave out to put a new one last and keep a changed one in its place. */
+            seq?: number;
             /** @description For example term or semester. Defaults to term. */
             kind?: string;
             /** Format: date */
-            startsOn: string;
+            startsOn?: string;
             /** Format: date */
-            endsOn: string;
+            endsOn?: string;
         };
         Level: {
             /** Format: uuid */
@@ -6249,6 +6272,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Period"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    orderPeriods: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none. */
+                "X-Org-Id": components["parameters"]["OrgId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeriodOrder"];
+            };
+        };
+        responses: {
+            /** @description The terms in their new order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Period"][];
                 };
             };
             default: components["responses"]["Problem"];

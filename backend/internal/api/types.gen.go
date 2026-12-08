@@ -4481,7 +4481,7 @@ type ParticipationInputStatus string
 
 // Period defines model for Period.
 type Period struct {
-	EndsOn string `json:"endsOn"`
+	EndsOn string `json:"endsOn,omitempty"`
 	Id     string `json:"id"`
 
 	// Kind For example term or semester. Defaults to term.
@@ -4493,22 +4493,29 @@ type Period struct {
 
 	// Seq Order within the year.
 	Seq      int    `json:"seq"`
-	StartsOn string `json:"startsOn"`
+	StartsOn string `json:"startsOn,omitempty"`
 	YearId   string `json:"yearId"`
 }
 
 // PeriodInput defines model for PeriodInput.
 type PeriodInput struct {
-	EndsOn string `json:"endsOn"`
+	EndsOn string `json:"endsOn,omitempty"`
 
 	// Kind For example term or semester. Defaults to term.
 	Kind string `json:"kind,omitempty"`
 	Name string `json:"name"`
 
-	// Seq Order within the year.
-	Seq      int    `json:"seq"`
-	StartsOn string `json:"startsOn"`
+	// Seq Order within the year; leave out to put a new one last and keep a changed one in its place.
+	Seq      int    `json:"seq,omitempty"`
+	StartsOn string `json:"startsOn,omitempty"`
 	YearId   string `json:"yearId"`
+}
+
+// PeriodOrder defines model for PeriodOrder.
+type PeriodOrder struct {
+	// Ids Every live term of the year, first to last.
+	Ids    []string `json:"ids"`
+	YearId string   `json:"yearId"`
 }
 
 // Placement Where the student is placed in the latest year they are enrolled.
@@ -7060,6 +7067,12 @@ type CreatePeriodParams struct {
 	XOrgId OrgId `json:"X-Org-Id"`
 }
 
+// OrderPeriodsParams defines parameters for OrderPeriods.
+type OrderPeriodsParams struct {
+	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
+	XOrgId OrgId `json:"X-Org-Id"`
+}
+
 // RemovePeriodParams defines parameters for RemovePeriod.
 type RemovePeriodParams struct {
 	// XOrgId The organisation to act in. It is a request, not proof: the server checks the person's membership there and answers 404 when there is none.
@@ -8088,6 +8101,9 @@ type PutPaperSectionJSONRequestBody = PaperSectionChange
 
 // CreatePeriodJSONRequestBody defines body for CreatePeriod for application/json ContentType.
 type CreatePeriodJSONRequestBody = PeriodInput
+
+// OrderPeriodsJSONRequestBody defines body for OrderPeriods for application/json ContentType.
+type OrderPeriodsJSONRequestBody = PeriodOrder
 
 // UpdatePeriodJSONRequestBody defines body for UpdatePeriod for application/json ContentType.
 type UpdatePeriodJSONRequestBody = PeriodInput

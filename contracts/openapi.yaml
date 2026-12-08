@@ -321,6 +321,30 @@ paths:
                 $ref: "#/components/schemas/Period"
         default:
           $ref: "#/components/responses/Problem"
+  /v1/periods/order:
+    put:
+      operationId: orderPeriods
+      summary: Put the terms of a year in the order given.
+      tags: [structure]
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeriodOrder"
+      responses:
+        "200":
+          description: The terms in their new order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Period"
+        default:
+          $ref: "#/components/responses/Problem"
   /v1/periods/{id}:
     put:
       operationId: updatePeriod
@@ -5468,7 +5492,7 @@ components:
           format: date
     Period:
       type: object
-      required: [id, yearId, name, seq, startsOn, endsOn]
+      required: [id, yearId, name, seq]
       properties:
         id:
           type: string
@@ -5498,10 +5522,25 @@ components:
           type: string
           format: date-time
           description: Set when removed; absent while in use.
+    PeriodOrder:
+      type: object
+      additionalProperties: false
+      required: [yearId, ids]
+      properties:
+        yearId:
+          type: string
+          format: uuid
+        ids:
+          type: array
+          maxItems: 50
+          description: Every live term of the year, first to last.
+          items:
+            type: string
+            format: uuid
     PeriodInput:
       type: object
       additionalProperties: false
-      required: [yearId, name, seq, startsOn, endsOn]
+      required: [yearId, name]
       properties:
         yearId:
           type: string
@@ -5512,8 +5551,8 @@ components:
           maxLength: 80
         seq:
           type: integer
-          minimum: 1
-          description: Order within the year.
+          minimum: 0
+          description: Order within the year; leave out to put a new one last and keep a changed one in its place.
         kind:
           type: string
           maxLength: 40

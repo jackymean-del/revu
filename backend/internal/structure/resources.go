@@ -17,6 +17,7 @@ import (
 func Routes(g fiber.Router) {
 	branches.Routes(g)
 	years.Routes(g)
+	g.Put("/periods/order", orderPeriods)
 	periods.Routes(g)
 	levels.Routes(g)
 	sections.Routes(g)
@@ -119,16 +120,18 @@ var years = records.Resource[api.Year, api.YearInput]{
 
 var periods = records.Resource[api.Period, api.PeriodInput]{
 	Path: "periods", Table: "periods", Audited: "periods",
-	SelectList: `id::text, year_id::text, name, seq, kind, starts_on::text, ends_on::text`,
+	SelectList: `id::text, year_id::text, name, seq, kind, coalesce(starts_on::text, ''), coalesce(ends_on::text, '')`,
 	Scan: func(r pgx.CollectableRow) (p api.Period, err error) {
 		return p, r.Scan(&p.Id, &p.YearId, &p.Name, &p.Seq, &p.Kind, &p.StartsOn, &p.EndsOn, &p.RemovedAt)
 	},
 	Order:   `seq`,
 	Filters: map[string]string{"yearId": "year_id"},
-	Columns: []records.Column{{Name: "year_id", Cast: "::uuid"}, {Name: "name", Cast: ""}, {Name: "seq", Cast: ""}, {Name: "kind", Cast: ""}, {Name: "starts_on", Cast: "::date"}, {Name: "ends_on", Cast: "::date"}},
+	Columns: []records.Column{{Name: "year_id", Cast: "::uuid"}, {Name: "name", Cast: ""}, {Name: "seq", Cast: ""}, {Name: "kind", Cast: ""},
+		{Name: "starts_on", Wrap: "nullif(%s, '')::date"}, {Name: "ends_on", Wrap: "nullif(%s, '')::date"}},
 	Values: func(in api.PeriodInput) []any {
 		return []any{in.YearId, in.Name, in.Seq, in.Kind, in.StartsOn, in.EndsOn}
 	},
+	// The days are optional: a term can be named before they are known.
 	Check: func(ctx context.Context, tx pgx.Tx, in *api.PeriodInput) ([]api.FieldError, error) {
 		var f records.Fields
 		f.Text("name", &in.Name, 1, 80)
@@ -136,10 +139,24 @@ var periods = records.Resource[api.Period, api.PeriodInput]{
 		if in.Kind == "" {
 			in.Kind = "term"
 		}
-		if in.Seq < 1 {
+		if in.Seq < 0 {
 			f.Add("seq", "range", "Use 1 or more.")
 		}
-		s, e := dates(&f, "startsOn", "endsOn", &in.StartsOn, &in.EndsOn, true)
+		var s, e time.Time
+		var err error
+		if in.StartsOn != "" {
+			if s, err = time.Parse(time.DateOnly, in.StartsOn); err != nil {
+				f.Add("startsOn", "date", "Use a date like 2026-04-01.")
+			}
+		}
+		if in.EndsOn != "" {
+			if e, err = time.Parse(time.DateOnly, in.EndsOn); err != nil {
+				f.Add("endsOn", "date", "Use a date like 2027-03-31.")
+			}
+		}
+		if !s.IsZero() && !e.IsZero() && e.Before(s) {
+			f.Add("endsOn", "order", "End after the start.")
+		}
 		if err := f.Live(ctx, tx, "yearId", "academic_years", in.YearId); err != nil {
 			return nil, err
 		}
@@ -148,11 +165,21 @@ var periods = records.Resource[api.Period, api.PeriodInput]{
 			if err := tx.QueryRow(ctx, `SELECT starts_on, ends_on FROM academic_years WHERE id = $1::uuid`, in.YearId).Scan(&ys, &ye); err != nil {
 				return nil, err
 			}
-			if s.Before(ys) || e.After(ye) {
+			if (!s.IsZero() && (s.Before(ys) || s.After(ye))) || (!e.IsZero() && (e.Before(ys) || e.After(ye))) {
 				f.Add("startsOn", "outside", "Keep the dates inside the year.")
 			}
 		}
 		return f, nil
+	},
+	// With no order given, a new term comes last and a changed one keeps its place.
+	BeforeWrite: func(ctx context.Context, tx pgx.Tx, in *api.PeriodInput, id string) error {
+		if in.Seq > 0 {
+			return nil
+		}
+		if id != "" {
+			return tx.QueryRow(ctx, `SELECT seq FROM periods WHERE id = $1::uuid`, id).Scan(&in.Seq)
+		}
+		return tx.QueryRow(ctx, `SELECT coalesce(max(seq), 0) + 1 FROM periods WHERE year_id = $1::uuid AND deleted_at IS NULL`, in.YearId).Scan(&in.Seq)
 	},
 	Parents: []records.Parent{{Column: "year_id", Table: "academic_years", Word: one("period.year")}},
 }

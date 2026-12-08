@@ -143,9 +143,10 @@ const Selected = `(coalesce((SELECT ls.optional FROM level_subjects ls WHERE ls.
 	OR EXISTS (SELECT 1 FROM subject_group_options o JOIN subject_groups g ON g.id = o.group_id AND g.deleted_at IS NULL
 	            WHERE o.deleted_at IS NULL AND o.subject_id = a.subject_id AND g.level_id = a.level_id))`
 
-// InForceDay is today kept inside the period: the day a subject choice is
+// InForceDay is today kept inside the period (the year, for days a term lacks): the day a subject choice is
 // read on for an assessment in that period.
-const InForceDay = `(SELECT greatest(least(current_date, ends_on), starts_on) FROM periods WHERE id = a.period_id)`
+const InForceDay = `(SELECT greatest(least(current_date, coalesce(p.ends_on, y.ends_on)), coalesce(p.starts_on, y.starts_on))
+	FROM periods p JOIN academic_years y ON y.id = p.year_id WHERE p.id = a.period_id)`
 
 // Applicable says whether the student takes the assessment's subject: every
 // student does, unless the subject is chosen by some only (Part 74.1).

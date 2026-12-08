@@ -2,6 +2,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { Loading } from '../components/Loading'
 import { ClassesTable } from './structure/ClassesTable'
 import { SubjectsSetup } from './structure/SubjectsSetup'
+import { TermsList } from './structure/TermsList'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { listStructure, type Branch, type Level, type Section, type Staff, type StructurePath, type Subject, type SubjectGroup, type Year } from '../api/client'
@@ -126,21 +127,7 @@ export function Structure() {
             </Block>
             <Block title={t('period.term', { count: 2 })} tools={yearOptions.length > 0 && <Picker label={t('period.year')} value={yearId} options={yearOptions} onChange={setYear} />}>
               {yearId ? (
-                <EditableList
-                  key={yearId}
-                  orgId={orgId}
-                  path="periods"
-                  scope={{ yearId }}
-                  canEdit={canEdit}
-                  noun={t('period.term', { lower: true })}
-                  empty={`No ${t('period.term', { count: 2, lower: true })} in this ${t('period.year', { lower: true })} yet.`}
-                  cols={[
-                    { key: 'seq', label: 'Order', kind: 'number', required: true, width: '5rem' },
-                    nameCol('30%'),
-                    { key: 'startsOn', label: 'Starts', kind: 'date', required: true },
-                    { key: 'endsOn', label: 'Ends', kind: 'date', required: true },
-                  ]}
-                />
+                <TermsList key={yearId} orgId={orgId} yearId={yearId} canEdit={canEdit} />
               ) : (
                 noYears
               )}

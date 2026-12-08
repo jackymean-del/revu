@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createExam, removeExam, updateExam, type Exam, type ExamInput, type Period } from '../../api/client'
-import { EditableList } from '../../components/EditableList'
+import { TermsList } from '../structure/TermsList'
 import { useT } from '../../lib/terminology/terms-context'
 import { BASE_KINDS, countsAs, input, message, primary, secondary } from './shared'
 
@@ -20,24 +20,8 @@ export function TermsTab({ orgId, yearId, terms, exams, canEdit, onOpen }: Props
       <section className="space-y-3">
         <div>
           <h2 className="text-base font-extrabold">{t('period.term', { count: 2 })}</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">In order, with the days each one runs. Called is your own word for them.</p>
         </div>
-        <EditableList
-          key={yearId}
-          orgId={orgId}
-          path="periods"
-          scope={{ yearId }}
-          canEdit={canEdit}
-          noun={termWord}
-          empty={`No ${t('period.term', { count: 2, lower: true })} in this ${t('period.year', { lower: true })} yet.`}
-          cols={[
-            { key: 'seq', label: 'Order', kind: 'number', required: true, width: '5rem' },
-            { key: 'name', label: 'Name', kind: 'text', required: true, width: '26%' },
-            { key: 'kind', label: 'Called', kind: 'text', width: '9rem', show: (i) => String(i.kind || 'term').replace(/^./, (c) => c.toUpperCase()) },
-            { key: 'startsOn', label: 'Starts', kind: 'date', required: true },
-            { key: 'endsOn', label: 'Ends', kind: 'date', required: true },
-          ]}
-        />
+        <TermsList key={yearId} orgId={orgId} yearId={yearId} canEdit={canEdit} />
       </section>
 
       {terms.length > 0 && (
@@ -87,9 +71,7 @@ function TermExams({ orgId, term, exams, kinds, canEdit, onOpen }: { orgId: stri
     <div className="rounded-xl border border-line bg-white p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-bold">{term.name}</h3>
-        <span className="text-xs text-muted">
-          {term.startsOn} to {term.endsOn}
-        </span>
+        <span className="text-xs text-muted">{term.startsOn && term.endsOn ? `${term.startsOn} to ${term.endsOn}` : ''}</span>
       </div>
       {exams.length === 0 && !form && <p className="mt-2 text-sm text-muted">No exams yet.</p>}
       <ul className="mt-2 divide-y divide-line">

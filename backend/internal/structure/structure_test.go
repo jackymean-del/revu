@@ -104,6 +104,24 @@ func TestStructure(t *testing.T) {
 		admin.must(201, "POST", "/v1/periods", api.PeriodInput{YearId: year, Name: "Term 1", Seq: 1, StartsOn: "2027-04-01", EndsOn: "2027-09-30"})
 	})
 
+	t.Run("terms need no days, come last when added and move by order", func(t *testing.T) {
+		second := admin.must(201, "POST", "/v1/periods", api.PeriodInput{YearId: year, Name: "Term 2"}).id()
+		third := admin.must(201, "POST", "/v1/periods", api.PeriodInput{YearId: year, Name: "Term 3"}).id()
+		var ps []api.Period
+		_ = json.Unmarshal(admin.must(200, "GET", "/v1/periods?yearId="+year, nil).body, &ps)
+		if len(ps) != 3 || ps[1].Id != second || ps[1].Seq != 2 || ps[2].Seq != 3 || ps[1].StartsOn != "" {
+			t.Fatalf("periods %+v", ps)
+		}
+		admin.must(200, "PUT", "/v1/periods/"+second, api.PeriodInput{YearId: year, Name: "Term two"})
+		_ = json.Unmarshal(admin.must(200, "PUT", "/v1/periods/order", api.PeriodOrder{YearId: year, Ids: []string{third, ps[0].Id, second}}).body, &ps)
+		if ps[0].Id != third || ps[0].Seq != 1 || ps[2].Id != second || ps[2].Name != "Term two" {
+			t.Fatalf("reordered %+v", ps)
+		}
+		admin.must(409, "PUT", "/v1/periods/order", api.PeriodOrder{YearId: year, Ids: []string{third, second}})
+		admin.must(204, "DELETE", "/v1/periods/"+third, nil)
+		admin.must(204, "DELETE", "/v1/periods/"+second, nil)
+	})
+
 	level := admin.must(201, "POST", "/v1/levels", api.LevelInput{Name: "Grade 7", Seq: 7}).id()
 	sectionIn := api.SectionInput{BranchId: a.BranchID, LevelId: level, YearId: year, Name: "B"}
 	section := admin.must(201, "POST", "/v1/sections", sectionIn).id()

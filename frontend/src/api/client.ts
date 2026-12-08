@@ -235,6 +235,7 @@ export type LayoutInput = components['schemas']['LayoutInput']
 export type TableText = components['schemas']['TableText']
 export type ParticipationInput = components['schemas']['ParticipationInput']
 export type Period = components['schemas']['Period']
+export const orderPeriods = (orgId: string, yearId: string, ids: string[]) => call<Period[]>('/v1/periods/order', { orgId, method: 'PUT', body: { yearId, ids } })
 
 export const listAssessments = (orgId: string, params: Record<string, string>, signal?: AbortSignal) =>
   call<Assessment[]>(`/v1/assessments?${new URLSearchParams(params)}`, { orgId, signal })
