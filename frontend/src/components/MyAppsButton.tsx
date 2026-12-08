@@ -21,7 +21,6 @@ const APPS = [
 const WIDTH = 320
 const INK = '#13111E'
 const TINT = '#F6F4FF'
-const CURL = 'M31 21 C28.5 39 28 56 33.5 67 C39 77.5 48.5 80.5 56.5 80.5 C68.5 80.5 76.5 70.5 76.5 56.1 C76.5 43 70 33.6 61.5 33.6 C54.5 33.6 49.5 39.9 49.5 48.4 C49.5 53.6 51 57.4 53.5 61.1'
 
 function Waffle() {
   return (
@@ -134,19 +133,9 @@ export function MyAppsButton(_props: { compact?: boolean; href?: string } = {}) 
                 const soon = !a.href
                 const inner = (
                   <>
-                    <svg viewBox="0 0 100 100" width="36" height="36" aria-hidden="true" style={{ display: 'block' }}>
-                      <defs>
-                        <linearGradient id={`mab-${a.base}`} x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0" stopColor="#8879EC" />
-                          <stop offset="1" stopColor="#6F62D9" />
-                        </linearGradient>
-                      </defs>
-                      <rect width="100" height="100" rx="26" fill={`url(#mab-${a.base})`} />
-                      <path d={CURL} fill="none" stroke="#FFFFFF" strokeWidth={11.5} strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    <span style={{ marginTop: 6, fontSize: 13, fontWeight: 700, color: INK }}>
+                    <span role="img" aria-label={`${a.base}U`} style={{ padding: '6px 0 2px', fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, whiteSpace: 'nowrap', color: INK }}>
                       {a.base}
-                      <span style={{ color: '#685DBC' }}>U</span>
+                      <UMark />
                     </span>
                     {soon && <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: '#B7791F' }}>Soon</span>}
                     {current && <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: '#685DBC' }}>Open</span>}
@@ -196,5 +185,15 @@ export function MyAppsButton(_props: { compact?: boolean; href?: string } = {}) 
           document.body,
         )}
     </>
+  )
+}
+
+/** The drawn U that ends every bhusku name, the same in every app: about 30% taller than the lowercase letters, on the line, with the gold dot. */
+function UMark({ color = '#685DBC', dot = '#D4920E' }: { color?: string; dot?: string }) {
+  return (
+    <svg viewBox="0 0 57.6 72" aria-hidden="true" style={{ display: 'inline-block', width: '0.576em', height: '0.72em', verticalAlign: '-0.02em', marginLeft: '0.035em', overflow: 'visible' }}>
+      <path d="M7.5 7.5 V43.2 A21.3 21.3 0 0 0 50.1 43.2 V29.1" fill="none" stroke={color} strokeWidth={15} strokeLinecap="round" />
+      <circle cx="50.1" cy="8.1" r="7.5" fill={dot} />
+    </svg>
   )
 }

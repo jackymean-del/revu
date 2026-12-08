@@ -17,17 +17,12 @@ const FOOTER = [
   { label: 'Contact', href: '/contact' },
 ]
 
-/** The revU lockup: the bhusku Fader U on its tile, then "rev" and the U in lavender. */
+/** The revU wordmark: "rev", then the drawn U with its gold dot. The name is the logo. */
 export function Lockup() {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <span aria-hidden="true" className="inline-flex size-8 items-center justify-center rounded-[9px] bg-[linear-gradient(135deg,#8879EC,#6F62D9)]">
-        <svg viewBox="20 20 60 60" style={{ overflow: 'visible' }} width="19" height="19">
-          <path d="M31 21 C28.5 39 28 56 33.5 67 C39 77.5 48.5 80.5 56.5 80.5 C68.5 80.5 76.5 70.5 76.5 56.1 C76.5 43 70 33.6 61.5 33.6 C54.5 33.6 49.5 39.9 49.5 48.4 C49.5 53.6 51 57.4 53.5 61.1" stroke="#fff" strokeWidth={11.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
-      <span className="text-[19px] font-extrabold tracking-[-0.02em] text-ink">
-        rev<span className="text-brand">U</span>
+    <span role="img" aria-label="revU" className="inline-flex items-center">
+      <span className="whitespace-nowrap text-[22px] font-extrabold leading-none tracking-[-0.02em] text-ink">
+        rev<UMark />
       </span>
     </span>
   )
@@ -117,5 +112,15 @@ export function StatusTag({ status }: { status: 'live' | 'pilot' }) {
     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-800">Live</span>
   ) : (
     <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-800">In the pilot</span>
+  )
+}
+
+/** The drawn U that ends every bhusku name, the same in every app: about 30% taller than the lowercase letters, on the line, with the gold dot. */
+export function UMark({ color = '#685DBC', dot = '#D4920E' }: { color?: string; dot?: string }) {
+  return (
+    <svg viewBox="0 0 57.6 72" aria-hidden="true" style={{ display: 'inline-block', width: '0.576em', height: '0.72em', verticalAlign: '-0.02em', marginLeft: '0.035em', overflow: 'visible' }}>
+      <path d="M7.5 7.5 V43.2 A21.3 21.3 0 0 0 50.1 43.2 V29.1" fill="none" stroke={color} strokeWidth={15} strokeLinecap="round" />
+      <circle cx="50.1" cy="8.1" r="7.5" fill={dot} />
+    </svg>
   )
 }
