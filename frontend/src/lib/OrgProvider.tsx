@@ -75,10 +75,10 @@ export function OrgProvider({ children }: { children: ReactNode }) {
     }
     const shown = current && previewing ? { ...current, roles: [previewing as MyOrg['roles'][number]] } : current
     return {
-      orgs, current: shown, choose, loading: auth.signedIn && mine.isPending, error, unreachable, userId: mine.data?.userId ?? null,
+      orgs, current: shown, choose, loading: (auth.enabled && !auth.loaded) || (auth.signedIn && mine.isPending), error, unreachable, userId: mine.data?.userId ?? null,
       platformOwner: !!mine.data?.platformOwner, groups: mine.data?.groups ?? [], previewing, preview, ownRoles,
     }
-  }, [mine.data, mine.error, mine.isPending, chosen, auth.signedIn, previewState, qc])
+  }, [mine.data, mine.error, mine.isPending, chosen, auth.enabled, auth.loaded, auth.signedIn, previewState, qc])
 
   return <OrgContext value={value}>{children}</OrgContext>
 }

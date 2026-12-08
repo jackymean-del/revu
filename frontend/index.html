@@ -3,14 +3,50 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f3ff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- The typeface loads beside the page, never in front of it: text shows at once in the system font and swaps when it arrives. -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
     <title>revU</title>
+    <style>
+      /* The first paint: the frame of the app, drawn before any script runs. React replaces it. */
+      html,body{margin:0;background:#f5f3ff;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+      .boot{display:flex;min-height:100vh}
+      .boot-side{width:15rem;flex:none;background:#fff;border-right:1px solid #eceafb;padding:16px 12px;box-sizing:border-box}
+      .boot-logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:#13111e}
+      .boot-logo i{width:32px;height:32px;border-radius:10px;background:#685dbc;display:inline-block}
+      .boot-logo b{color:#685dbc}
+      .boot-main{flex:1;padding:40px 24px;max-width:72rem}
+      .boot-bar{background:#eceafb;border-radius:8px;animation:boot 1.2s ease-in-out infinite}
+      .boot-card{background:#fff;border:1px solid #eceafb;border-radius:14px;padding:16px;margin-top:16px}
+      @keyframes boot{50%{opacity:.5}}
+      @media (max-width:767px){.boot-side{display:none}.boot-main{padding:24px 16px}}
+      @media (prefers-reduced-motion:reduce){.boot-bar{animation:none}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-label="Loading revU">
+        <div class="boot-side">
+          <div class="boot-logo"><i></i><span>rev<b>U</b></span></div>
+          <div class="boot-bar" style="height:34px;margin-top:28px"></div>
+          <div class="boot-bar" style="height:14px;width:70%;margin-top:24px"></div>
+          <div class="boot-bar" style="height:14px;width:60%;margin-top:14px"></div>
+          <div class="boot-bar" style="height:14px;width:75%;margin-top:14px"></div>
+          <div class="boot-bar" style="height:14px;width:55%;margin-top:14px"></div>
+        </div>
+        <div class="boot-main">
+          <div class="boot-bar" style="height:28px;width:14rem"></div>
+          <div class="boot-card"><div class="boot-bar" style="height:14px;width:60%"></div><div class="boot-bar" style="height:12px;width:35%;margin-top:10px"></div></div>
+          <div class="boot-card"><div class="boot-bar" style="height:14px;width:50%"></div><div class="boot-bar" style="height:12px;width:30%;margin-top:10px"></div></div>
+          <div class="boot-card"><div class="boot-bar" style="height:14px;width:40%"></div><div class="boot-bar" style="height:12px;width:25%;margin-top:10px"></div></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

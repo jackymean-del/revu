@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/compress"
 	"github.com/gofiber/fiber/v3/middleware/cors"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
@@ -35,8 +36,8 @@ import (
 	"github.com/jackymean-del/revu/internal/reexam"
 	"github.com/jackymean-del/revu/internal/reports"
 	"github.com/jackymean-del/revu/internal/results"
-	"github.com/jackymean-del/revu/internal/scholar"
 	"github.com/jackymean-del/revu/internal/schemes"
+	"github.com/jackymean-del/revu/internal/scholar"
 	"github.com/jackymean-del/revu/internal/setup"
 	"github.com/jackymean-del/revu/internal/structure"
 	"github.com/jackymean-del/revu/internal/syllabus"
@@ -88,8 +89,13 @@ func New(cfg config.Config, d Deps) *fiber.App {
 		AllowMethods:  []string{"GET", "POST", "PUT", "PATCH", "DELETE"},
 		AllowHeaders:  []string{"Authorization", "Content-Type", "If-Match", "Idempotency-Key", auth.OrgHeader, tenant.ViewAsHeader},
 		ExposeHeaders: []string{fiber.HeaderXRequestID},
-		MaxAge:        300,
+		// Browsers ask before each cross-origin call; two hours (the most
+		// Chrome keeps) spares a round trip on nearly every one.
+		MaxAge: 7200,
 	}))
+	// JSON shrinks to a fraction over the wire; the fastest level costs
+	// next to nothing.
+	app.Use(compress.New(compress.Config{Level: compress.LevelBestSpeed}))
 
 	app.Get("/api/health", handlers.Health(pinger, cfg.Version))
 	app.Post("/api/client-errors", handlers.ClientError())
