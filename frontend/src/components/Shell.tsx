@@ -278,18 +278,31 @@ export function Shell() {
           narrow ? `fixed inset-y-0 left-0 z-50 w-60 ${open ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}` : open ? 'w-60' : 'w-16'
         }`}
       >
-        <div className={`flex h-14 shrink-0 items-center border-b border-line ${wide ? 'justify-between pl-3.5 pr-2' : 'justify-center'}`}>
-          {wide && <BrandLockup />}
-          <button
-            type="button"
-            onClick={narrow ? () => setOpen(false) : toggle}
-            aria-label={wide ? 'Collapse menu' : 'Expand menu'}
-            aria-expanded={wide}
-            className="grid size-8 place-items-center rounded-lg text-muted hover:bg-mist"
-          >
-            <Icon name={wide ? 'left' : 'right'} size={16} />
-          </button>
+        {/* The apps grid sits at the far top left on every page of every bhusku app, before the name. */}
+        <div className={`flex h-14 shrink-0 items-center border-b border-line ${wide ? 'justify-between pl-2 pr-2' : 'justify-center'}`}>
+          <div className="flex min-w-0 items-center gap-1">
+            <MyAppsButton />
+            {wide && <BrandLockup />}
+          </div>
+          {wide && (
+            <button
+              type="button"
+              onClick={narrow ? () => setOpen(false) : toggle}
+              aria-label="Collapse menu"
+              aria-expanded
+              className="grid size-8 place-items-center rounded-lg text-muted hover:bg-mist"
+            >
+              <Icon name="left" size={16} />
+            </button>
+          )}
         </div>
+        {!wide && (
+          <div className="flex shrink-0 justify-center border-b border-line py-1.5">
+            <button type="button" onClick={toggle} aria-label="Expand menu" aria-expanded={false} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-mist">
+              <Icon name="right" size={16} />
+            </button>
+          </div>
+        )}
 
         {wide && (
           <div className="shrink-0 space-y-2 border-b border-line px-3.5 py-3">
@@ -372,7 +385,6 @@ export function Shell() {
 
         <div className={`flex shrink-0 items-center border-t border-line py-2.5 ${wide ? 'gap-2 px-3' : 'flex-col justify-center gap-2'}`}>
           <Account />
-          <MyAppsButton compact={!wide} />
           {wide && <span className="truncate text-xs text-subtle">by bhusku</span>}
         </div>
       </aside>
@@ -380,13 +392,13 @@ export function Shell() {
       <div className="flex min-w-0 flex-1 flex-col">
         {narrow && (
           <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line bg-white px-2.5 print:hidden">
-            <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="grid size-10 place-items-center rounded-lg border border-line text-muted">
-              <Icon name="menu" size={19} />
-            </button>
+            <MyAppsButton />
             <BrandLockup />
             <span className="flex-1" />
             <Search pages={places} compact />
-            <MyAppsButton compact />
+            <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" className="grid size-10 place-items-center rounded-lg border border-line text-muted">
+              <Icon name="menu" size={19} />
+            </button>
           </div>
         )}
         {/* With the menu collapsed, a page takes the room it gave up: the page-wide containers lose their cap. */}

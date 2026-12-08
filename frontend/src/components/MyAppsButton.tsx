@@ -1,7 +1,9 @@
-// "My apps": the same button in every bhusku app. It opens a panel of all
-// the bhusku apps; the person picks one (it opens signed in: one bhusku
-// account signs in to all of them) or closes the panel. Inline styles and
-// no dependencies, so it looks and works the same in every app.
+// The apps grid: the same button in every bhusku app, always at the far top
+// left, before the app's name (as the big suites do it). It opens the panel
+// of all bhusku apps just below it; the person picks one (it opens signed
+// in: one bhusku account signs in to all of them) or closes the panel.
+// Inline styles and no dependencies, so it looks and works the same in
+// every app.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,48 +11,42 @@ import { createPortal } from 'react-dom'
 const ACCOUNT_URL = 'https://bhusku.com/account'
 
 const APPS = [
-  { base: 'sched', href: 'https://app.schedu.bhusku.com/dashboard', hosts: ['app.schedu.bhusku.com', 'schedu.bhusku.com'], line: 'Timetables, substitutions and workload' },
-  { base: 'form', href: 'https://formu.bhusku.com/continue', hosts: ['formu.bhusku.com'], line: 'Forms, responses and approvals' },
-  { base: 'rev', href: 'https://app.revu.bhusku.com/', hosts: ['app.revu.bhusku.com'], line: 'Assessments, marks and progress reports' },
-  { base: 'exec', href: 'https://app.execu.bhusku.com/', hosts: ['app.execu.bhusku.com'], line: 'Daily work planning for teams' },
-  { base: 'doc', href: '', hosts: [], line: 'Documents, organised and under control' },
+  { base: 'sched', href: 'https://app.schedu.bhusku.com/dashboard', hosts: ['app.schedu.bhusku.com', 'schedu.bhusku.com'] },
+  { base: 'form', href: 'https://formu.bhusku.com/continue', hosts: ['formu.bhusku.com'] },
+  { base: 'rev', href: 'https://app.revu.bhusku.com/', hosts: ['app.revu.bhusku.com'] },
+  { base: 'exec', href: 'https://app.execu.bhusku.com/', hosts: ['app.execu.bhusku.com'] },
+  { base: 'doc', href: '', hosts: [] as string[] },
 ]
 
-const WIDTH = 300
+const WIDTH = 320
 const INK = '#13111E'
+const TINT = '#F6F4FF'
+const CURL = 'M31 21 C28.5 39 28 56 33.5 67 C39 77.5 48.5 80.5 56.5 80.5 C68.5 80.5 76.5 70.5 76.5 56.1 C76.5 43 70 33.6 61.5 33.6 C54.5 33.6 49.5 39.9 49.5 48.4 C49.5 53.6 51 57.4 53.5 61.1'
 
-function Grid() {
+function Waffle() {
   return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
-      <rect x="0.5" y="0.5" width="5.5" height="5.5" rx="1.5" fill="currentColor" />
-      <rect x="8" y="0.5" width="5.5" height="5.5" rx="1.5" fill="currentColor" opacity="0.65" />
-      <rect x="0.5" y="8" width="5.5" height="5.5" rx="1.5" fill="currentColor" opacity="0.65" />
-      <rect x="8" y="8" width="5.5" height="5.5" rx="1.5" fill="#B3A9FF" />
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      {[3, 10, 17].flatMap(y => [3, 10, 17].map(x => <circle key={`${x}-${y}`} cx={x} cy={y} r="2" fill="currentColor" />))}
     </svg>
   )
 }
 
-/**
- * compact: icon only. href: go straight to that page instead of opening the
- * panel (bhusku.com, where the account page is itself the apps page).
- */
-export function MyAppsButton({ compact = false, href }: { compact?: boolean; href?: string }) {
+/** The props are kept so older call sites still compile; the button is the same everywhere. */
+export function MyAppsButton(_props: { compact?: boolean; href?: string } = {}) {
   const [open, setOpen] = useState(false)
+  const [hover, setHover] = useState(false)
   const [pos, setPos] = useState<CSSProperties>({})
   const button = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const here = typeof window === 'undefined' ? '' : window.location.hostname
 
-  // Below the button when there is room, otherwise above it (as at the foot
-  // of a side menu); kept inside the window.
+  // Always just below the button, lined up with its left edge.
   useLayoutEffect(() => {
     if (!open || !button.current) return
     const place = () => {
       const r = button.current!.getBoundingClientRect()
       const w = Math.min(WIDTH, window.innerWidth - 16)
-      const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8))
-      const below = window.innerHeight - r.bottom
-      setPos(below >= 380 || below >= r.top ? { top: r.bottom + 8, left, width: w } : { bottom: window.innerHeight - r.top + 8, left, width: w })
+      setPos({ top: r.bottom + 8, left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)), width: w })
     }
     place()
     window.addEventListener('resize', place)
@@ -82,52 +78,34 @@ export function MyAppsButton({ compact = false, href }: { compact?: boolean; hre
     }
   }, [open])
 
-  const look: CSSProperties = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 6,
-    height: 32,
-    padding: compact ? '0 9px' : '0 12px',
-    border: 'none',
-    borderRadius: 999,
-    background: INK,
-    color: '#FFFFFF',
-    fontSize: 12.5,
-    fontWeight: 700,
-    lineHeight: 1,
-    whiteSpace: 'nowrap',
-    flexShrink: 0,
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-    textDecoration: 'none',
-  }
-  const label = (
-    <>
-      <Grid />
-      {!compact && <span>My apps</span>}
-    </>
-  )
-  if (href) {
-    return (
-      <a href={href} title="My apps and your bhusku account" aria-label="My apps" style={look}>
-        {label}
-      </a>
-    )
-  }
-
   return (
     <>
       <button
         ref={button}
         type="button"
         onClick={() => setOpen(o => !o)}
-        title="My apps: open another bhusku app"
-        aria-label="My apps"
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        title="bhusku apps"
+        aria-label="bhusku apps"
         aria-haspopup="dialog"
         aria-expanded={open}
-        style={look}
+        style={{
+          display: 'grid',
+          placeItems: 'center',
+          width: 40,
+          height: 40,
+          padding: 0,
+          border: 'none',
+          borderRadius: 999,
+          background: open ? '#F1EEFF' : hover ? TINT : 'transparent',
+          color: INK,
+          flexShrink: 0,
+          cursor: 'pointer',
+          transition: 'background-color 150ms',
+        }}
       >
-        {label}
+        <Waffle />
       </button>
       {open &&
         createPortal(
@@ -139,78 +117,80 @@ export function MyAppsButton({ compact = false, href }: { compact?: boolean; hre
               position: 'fixed',
               zIndex: 2147483000,
               ...pos,
+              boxSizing: 'border-box',
               background: '#FFFFFF',
-              border: '1px solid #ECE8FF',
-              borderRadius: 16,
-              boxShadow: '0 18px 48px -12px rgba(19,17,30,0.28)',
-              padding: 8,
+              border: '1px solid #EFEBFF',
+              borderRadius: 18,
+              boxShadow: '0 20px 60px -20px rgba(19,17,30,0.35)',
+              padding: 16,
               fontFamily: 'inherit',
               color: INK,
-              textAlign: 'left',
+              textAlign: 'center',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 8px 8px 10px' }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#9A95BC' }}>bhusku apps</span>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close"
-                style={{ width: 28, height: 28, border: 'none', borderRadius: 8, background: 'transparent', color: '#8A86A8', fontSize: 18, lineHeight: 1, cursor: 'pointer' }}
-              >
-                ×
-              </button>
-            </div>
-            {APPS.map(a => {
-              const current = a.hosts.includes(here)
-              const soon = !a.href
-              const inner = (
-                <>
-                  <span
-                    aria-hidden="true"
-                    style={{ width: 34, height: 34, borderRadius: 10, background: soon ? '#E9E6F5' : 'linear-gradient(135deg, #8879EC, #6F62D9)', flexShrink: 0, display: 'block' }}
-                  >
-                    <svg viewBox="0 0 100 100" width="34" height="34" style={{ display: 'block' }}>
-                      <path d="M31 21 C28.5 39 28 56 33.5 67 C39 77.5 48.5 80.5 56.5 80.5 C68.5 80.5 76.5 70.5 76.5 56.1 C76.5 43 70 33.6 61.5 33.6 C54.5 33.6 49.5 39.9 49.5 48.4 C49.5 53.6 51 57.4 53.5 61.1" fill="none" stroke={soon ? '#B7B1D6' : '#FFFFFF'} strokeWidth={11.5} strokeLinecap="round" strokeLinejoin="round" />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>
+              {APPS.map(a => {
+                const current = a.hosts.includes(here)
+                const soon = !a.href
+                const inner = (
+                  <>
+                    <svg viewBox="0 0 100 100" width="36" height="36" aria-hidden="true" style={{ display: 'block' }}>
+                      <defs>
+                        <linearGradient id={`mab-${a.base}`} x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0" stopColor="#8879EC" />
+                          <stop offset="1" stopColor="#6F62D9" />
+                        </linearGradient>
+                      </defs>
+                      <rect width="100" height="100" rx="26" fill={`url(#mab-${a.base})`} />
+                      <path d={CURL} fill="none" stroke="#FFFFFF" strokeWidth={11.5} strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                  </span>
-                  <span style={{ minWidth: 0, flex: 1 }}>
-                    <span style={{ display: 'block', fontSize: 14.5, fontWeight: 800, color: soon ? '#9A95BC' : INK }}>
+                    <span style={{ marginTop: 6, fontSize: 13, fontWeight: 700, color: INK }}>
                       {a.base}
-                      <span style={{ color: soon ? '#B3A9D9' : '#685DBC' }}>U</span>
-                      {current && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: '#027A48' }}>You are here</span>}
-                      {soon && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: '#B7791F' }}>Coming soon</span>}
+                      <span style={{ color: '#685DBC' }}>U</span>
                     </span>
-                    <span style={{ display: 'block', fontSize: 12.5, color: '#5B6280', marginTop: 1, lineHeight: 1.4 }}>{a.line}</span>
-                  </span>
-                </>
-              )
-              const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, padding: '9px 10px', borderRadius: 12, textDecoration: 'none', color: 'inherit' }
-              if (soon || current) {
-                return (
-                  <div key={a.base} style={{ ...row, background: current ? '#F6F4FF' : 'transparent' }} aria-current={current ? 'page' : undefined}>
-                    {inner}
-                  </div>
+                    {soon && <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: '#B7791F' }}>Soon</span>}
+                    {current && <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: '#685DBC' }}>Open</span>}
+                  </>
                 )
-              }
-              return (
-                <a
-                  key={a.base}
-                  href={a.href}
-                  style={row}
-                  onMouseEnter={e => (e.currentTarget.style.background = '#F6F4FF')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                  onFocus={e => (e.currentTarget.style.background = '#F6F4FF')}
-                  onBlur={e => (e.currentTarget.style.background = 'transparent')}
-                >
-                  {inner}
-                </a>
-              )
-            })}
+                const tile: CSSProperties = {
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  padding: '12px 8px',
+                  borderRadius: 12,
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  outline: 'none',
+                }
+                if (soon || current) {
+                  return (
+                    <div key={a.base} aria-current={current ? 'page' : undefined} style={{ ...tile, background: current ? TINT : 'transparent', opacity: soon ? 0.6 : 1 }}>
+                      {inner}
+                    </div>
+                  )
+                }
+                return (
+                  <a
+                    key={a.base}
+                    href={a.href}
+                    style={tile}
+                    onMouseEnter={e => (e.currentTarget.style.background = TINT)}
+                    onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                    onFocus={e => (e.currentTarget.style.background = TINT)}
+                    onBlur={e => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    {inner}
+                  </a>
+                )
+              })}
+            </div>
             <a
               href={ACCOUNT_URL}
-              style={{ display: 'block', margin: '8px 2px 2px', padding: '11px 12px', borderRadius: 10, background: '#F6F4FF', textAlign: 'center', fontSize: 13, fontWeight: 700, color: INK, textDecoration: 'none' }}
+              style={{ display: 'block', marginTop: 12, padding: '10px 16px', borderRadius: 10, background: '#FAF9F5', fontSize: 13, fontWeight: 700, color: INK, textDecoration: 'none' }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#F1EEFF')}
+              onMouseLeave={e => (e.currentTarget.style.background = '#FAF9F5')}
             >
-              My account and all apps
+              All apps and your plan
             </a>
           </div>,
           document.body,
