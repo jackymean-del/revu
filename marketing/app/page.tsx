@@ -60,10 +60,23 @@ const faqData = {
   mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
 }
 
+// What the product is, for search engines (the FAQ above is the other half).
+const appData = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'revU',
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'Web',
+  url: 'https://revu.bhusku.com',
+  description: 'revU is report card and result software for schools, colleges and universities. Enter or upload marks exactly, keep absent and exempt apart from zero, calculate results and grades by your own rules, and print marksheets and progress reports families understand.',
+  publisher: { '@type': 'Organization', name: 'bhusku', url: 'https://bhusku.com' },
+}
+
 export default function Home() {
   return (
     <Chrome>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqData) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(appData) }} />
 
       <section className="bg-canvas">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.1fr_1fr]">

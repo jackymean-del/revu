@@ -16,10 +16,13 @@ const jakarta = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   // About 60 characters fit a search result: the category first, the brand last.
-  title: { default: 'Assessment and Progress Reports, in Your Words · revU', template: '%s · revU' },
+  title: { default: 'revU - Report Card and Progress Report Software', template: '%s · revU' },
   description:
-    'revU records every mark exactly, keeps absent and exempt apart from zero, and turns them into results and progress reports families understand. For schools, colleges and universities, in each one’s own words.',
+    'revU is report card and result software for schools, colleges and universities. Enter or upload marks exactly, keep absent and exempt apart from zero, calculate results and grades by your own rules, and print marksheets and progress reports families understand.',
+  // Google ignores this tag; Bing and others still read it.
+  keywords: ['report card software', 'report card generator', 'progress report software', 'marksheet software', 'result management system', 'exam result software', 'marks entry software', 'grade book', 'school report card', 'CBSE report card', 'college result software', 'revU'],
   openGraph: { siteName: 'revU', type: 'website', locale: 'en_IN' },
+  twitter: { card: 'summary_large_image' },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

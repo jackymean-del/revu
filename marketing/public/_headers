@@ -1,0 +1,5 @@
+# The share image is written without a file extension, so say what it is:
+# without this it goes out as a generic download and link previews skip it.
+/opengraph-image
+  Content-Type: image/png
+  Cache-Control: public, max-age=86400

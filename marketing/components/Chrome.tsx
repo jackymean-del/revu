@@ -97,6 +97,12 @@ export function Chrome({ children }: { children: ReactNode }) {
             <a href="https://schedu.bhusku.com" className="text-muted hover:text-ink">
               schedU, timetables by bhusku
             </a>
+            <a href="https://formu.bhusku.com" className="text-muted hover:text-ink">
+              formU, forms and approvals by bhusku
+            </a>
+            <a href="https://execu.bhusku.com" className="text-muted hover:text-ink">
+              execU, daily work by bhusku
+            </a>
           </div>
         </div>
         <p className="border-t border-line px-4 py-4 text-center text-xs text-subtle">
