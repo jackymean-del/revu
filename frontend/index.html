@@ -2,7 +2,6 @@
 <html lang="en" spellcheck="true">
   <head>
     <meta charset="UTF-8" />
-    <meta name="robots" content="noindex, nofollow" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f3ff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -29,6 +28,25 @@
       @media (max-width:767px){.boot-side{display:none}.boot-main{padding:24px 16px}}
       @media (prefers-reduced-motion:reduce){.boot-bar{animation:none}}
     </style>
+    <script>
+      // Search engines may list the sign-in and sign-up screens, so people can
+      // go straight to them from a search; every other app screen is private.
+      (function () {
+        var pages = {
+        '/sign-in': ['Sign in to revU', 'Sign in to revU for marks, results and report cards. One bhusku account for all apps.'],
+        '/sign-up': ['Create your revU account', 'Create a revU account for marks entry, results and progress reports your families understand.']
+        };
+        var page = pages[location.pathname.replace(/\/+$/, '')];
+        var head = document.head;
+        function meta(name, content) {
+          var m = head.querySelector('meta[name="' + name + '"]');
+          if (!m) { m = document.createElement('meta'); m.name = name; head.appendChild(m); }
+          m.content = content;
+        }
+        if (page) { document.title = page[0]; meta('description', page[1]); meta('robots', 'index, follow'); }
+        else meta('robots', 'noindex, nofollow');
+      })();
+    </script>
   </head>
   <body>
     <div id="root">
